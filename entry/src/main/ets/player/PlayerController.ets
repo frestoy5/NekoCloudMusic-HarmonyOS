@@ -1,4 +1,7 @@
 import { media } from '@kit.MediaKit';
+import { common, wantAgent, WantAgent } from '@kit.AbilityKit';
+import { avSession } from '@kit.AVSessionKit';
+import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { promptAction } from '@kit.ArkUI';
 import { Song } from '../model/Models';
@@ -11,12 +14,133 @@ export class PlayerController {
   private currentIndex: number = -1;
   private loadToken: number = 0;
   private playWhenPrepared: boolean = true;
+  private context: common.UIAbilityContext | null = null;
+  private session: avSession.AVSession | null = null;
+  private sessionInitializing: boolean = false;
+  private backgroundStarted: boolean = false;
 
   static get(): PlayerController {
     if (PlayerController.instance === null) {
       PlayerController.instance = new PlayerController();
     }
     return PlayerController.instance;
+  }
+
+  init(context: common.UIAbilityContext): void {
+    this.context = context;
+    this.initSession();
+  }
+
+  private async initSession(): Promise<void> {
+    if (this.context === null || this.session !== null || this.sessionInitializing) {
+      return;
+    }
+    this.sessionInitializing = true;
+    try {
+      const session: avSession.AVSession =
+        await avSession.createAVSession(this.context, 'YuefanBox', 'audio');
+      session.on('play', () => {
+        this.resume();
+      });
+      session.on('pause', () => {
+        this.pause();
+      });
+      session.on('stop', () => {
+        this.pause();
+      });
+      session.on('playNext', () => {
+        this.next(false);
+      });
+      session.on('playPrevious', () => {
+        this.prev();
+      });
+      session.on('seek', (time: number) => {
+        this.seek(time);
+      });
+      await session.activate();
+      this.session = session;
+      if (this.currentIndex >= 0 && this.currentIndex < this.queue.length) {
+        this.syncMetadata(this.queue[this.currentIndex]);
+        this.updateSessionState();
+      }
+    } catch (err) {
+      console.error('Failed to init AVSession: ' + JSON.stringify(err));
+    }
+    this.sessionInitializing = false;
+  }
+
+  private syncMetadata(song: Song): void {
+    const session: avSession.AVSession | null = this.session;
+    if (session === null) {
+      return;
+    }
+    session.setAVMetadata({
+      assetId: song.id,
+      title: song.name,
+      artist: song.artist,
+      album: song.albumName,
+      duration: song.durationMs
+    }).catch((err: BusinessError) => {
+      console.error('Failed to update metadata: ' + err.message);
+    });
+  }
+
+  private async updateSessionState(): Promise<void> {
+    const session: avSession.AVSession | null = this.session;
+    if (session === null) {
+      return;
+    }
+    let state: avSession.PlaybackState = avSession.PlaybackState.PLAYBACK_STATE_PAUSE;
+    if (this.player !== null && this.player.state === 'playing') {
+      state = avSession.PlaybackState.PLAYBACK_STATE_PLAY;
+    }
+    const position: number = AppStorage.get<number>('positionMs') ?? 0;
+    try {
+      await session.setAVPlaybackState({
+        state: state,
+        speed: 1,
+        position: { elapsedTime: position, updateTime: Date.now() }
+      });
+    } catch (err) {
+      console.error('Failed to update playback state: ' + JSON.stringify(err));
+    }
+  }
+
+  private async startBackground(): Promise<void> {
+    if (this.backgroundStarted || this.context === null) {
+      return;
+    }
+    try {
+      const info: wantAgent.WantAgentInfo = {
+        wants: [
+          {
+            bundleName: 'top.aryun.cloudmusic',
+            abilityName: 'EntryAbility'
+          }
+        ],
+        operationType: wantAgent.OperationType.START_ABILITY,
+        requestCode: 0,
+        wantAgentFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+      };
+      const agent: WantAgent = await wantAgent.getWantAgent(info);
+      await backgroundTaskManager.startBackgroundRunning(
+        this.context, backgroundTaskManager.BackgroundMode.AUDIO_PLAYBACK, agent);
+      this.backgroundStarted = true;
+    } catch (err) {
+      console.error('Failed to start background task: ' + JSON.stringify(err));
+    }
+  }
+
+  private async stopBackground(): Promise<void> {
+    if (!this.backgroundStarted || this.context === null) {
+      return;
+    }
+    try {
+      await backgroundTaskManager.stopBackgroundRunning(this.context);
+    } catch (err) {
+      console.error('Failed to stop background task: ' + JSON.stringify(err));
+    }
+    this.backgroundStarted = false;
   }
 
   private updateQueueState(): void {
@@ -65,6 +189,7 @@ export class PlayerController {
     this.updateQueueState();
     const song: Song = this.queue[index];
     AppStorage.setOrCreate<Song | null>('currentSong', song);
+    this.syncMetadata(song);
     AppStorage.setOrCreate<number>('positionMs', 0);
     AppStorage.setOrCreate<number>('durationMs', song.durationMs);
     AppStorage.setOrCreate<boolean>('loadingSong', true);
@@ -148,13 +273,19 @@ export class PlayerController {
       }
     } else if (state === 'playing') {
       AppStorage.setOrCreate<boolean>('isPlaying', true);
+      this.startBackground();
+      this.updateSessionState();
     } else if (state === 'paused' || state === 'stopped') {
       AppStorage.setOrCreate<boolean>('isPlaying', false);
+      this.stopBackground();
+      this.updateSessionState();
     } else if (state === 'completed') {
       AppStorage.setOrCreate<boolean>('isPlaying', false);
+      this.updateSessionState();
       this.handleCompleted();
     } else if (state === 'error') {
       AppStorage.setOrCreate<boolean>('isPlaying', false);
+      this.stopBackground();
     }
   }
 
@@ -210,7 +341,7 @@ export class PlayerController {
     }
   }
 
-  toggle(): void {
+  private resume(): void {
     if (this.currentIndex < 0) {
       return;
     }
@@ -221,8 +352,9 @@ export class PlayerController {
     }
     const state: media.AVPlayerState = player.state;
     if (state === 'playing') {
-      this.pause();
-    } else if (state === 'paused' || state === 'prepared') {
+      return;
+    }
+    if (state === 'paused' || state === 'prepared') {
       this.playWhenPrepared = true;
       this.playPlayer();
     } else if (state === 'completed') {
@@ -231,6 +363,18 @@ export class PlayerController {
       this.playWhenPrepared = true;
     } else if (state === 'idle') {
       this.playAt(this.currentIndex);
+    }
+  }
+
+  toggle(): void {
+    if (this.currentIndex < 0) {
+      return;
+    }
+    const player: media.AVPlayer | null = this.player;
+    if (player !== null && player.state === 'playing') {
+      this.pause();
+    } else {
+      this.resume();
     }
   }
 
@@ -295,6 +439,7 @@ export class PlayerController {
     try {
       player.seek(target);
       AppStorage.setOrCreate<number>('positionMs', target);
+      this.updateSessionState();
     } catch (err) {
       this.onError(err as BusinessError);
     }
@@ -307,6 +452,16 @@ export class PlayerController {
 
   release(): void {
     this.loadToken += 1;
+    this.stopBackground();
+    const session: avSession.AVSession | null = this.session;
+    this.session = null;
+    if (session !== null) {
+      session.deactivate().then(() => {
+        return session.destroy();
+      }).catch((err: BusinessError) => {
+        console.error('Failed to release AVSession: ' + err.message);
+      });
+    }
     const player: media.AVPlayer | null = this.player;
     this.player = null;
     this.queue = [];
@@ -318,4 +473,3 @@ export class PlayerController {
     }
   }
 }
-

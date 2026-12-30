@@ -25,6 +25,22 @@ struct Index {
     });
   }
 
+  onBackPress(): boolean {
+    if (this.showPlayer) {
+      AppStorage.setOrCreate<boolean>('showPlayer', false);
+      return true;
+    }
+    if (this.showCookie) {
+      this.showCookie = false;
+      return true;
+    }
+    if (this.viewingPlaylist !== null) {
+      this.viewingPlaylist = null;
+      return true;
+    }
+    return false;
+  }
+
   @Builder
   TabItem(index: number, icon: string, label: string) {
     Column() {

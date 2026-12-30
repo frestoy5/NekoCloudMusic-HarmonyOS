@@ -13,6 +13,7 @@ export default class EntryAbility extends UIAbility {
     AppStore.init(this.context).catch((err: Error) => {
       hilog.error(0x0000, TAG, 'Failed to initialize store: %{public}s', err.message);
     });
+    PlayerController.get().init(this.context);
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
