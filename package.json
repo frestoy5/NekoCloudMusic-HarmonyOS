@@ -1,0 +1,10 @@
+{
+  "name": "nekocloudmusic-harmonyos-build",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build tooling for the YuefanBox HarmonyOS project",
+  "devDependencies": {
+    "@ohos/hvigor": "5.7.4",
+    "@ohos/hvigor-ohos-plugin": "5.7.4"
+  }
+}

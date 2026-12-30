@@ -1,0 +1,12 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "nekocloudmusic-harmonyos",
+  "version": "1.0.0",
+  "description": "YuefanBox / NekoCloudMusic 的 HarmonyOS 原生 ArkTS 版",
+  "main": "",
+  "author": "frestoy5",
+  "license": "",
+  "dependencies": {},
+  "devDependencies": {}
+}
+

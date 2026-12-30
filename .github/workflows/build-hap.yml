@@ -1,0 +1,78 @@
+name: Build HAP
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install hvigor
+        run: npm ci --no-audit --no-fund
+
+      - name: Download OpenHarmony 5.0.0 SDK
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ohos-sdk-cache" "$HOME/ohos-sdk"
+          cd "$HOME/ohos-sdk-cache"
+          BASE="https://github.com/openharmony-rs/ohos-sdk/releases/download/v5.0.0"
+          curl -fL --retry 3 -o part.aa "$BASE/ohos-sdk-windows_linux-public.tar.gz.aa"
+          curl -fL --retry 3 -o part.ab "$BASE/ohos-sdk-windows_linux-public.tar.gz.ab"
+          curl -fL --retry 3 -o sdk.sha256 "$BASE/ohos-sdk-windows_linux-public.tar.gz.sha256"
+          cat part.aa part.ab > sdk.tar.gz
+          rm -f part.aa part.ab
+          echo "$(cut -d' ' -f1 sdk.sha256)  sdk.tar.gz" | sha256sum -c -
+          tar -xzf sdk.tar.gz --wildcards 'linux/*'
+          cd linux
+          for z in ets-linux-x64-*.zip js-linux-x64-*.zip toolchains-linux-x64-*.zip \
+                   native-linux-x64-*.zip previewer-linux-x64-*.zip; do
+            unzip -q -o "$z" -d "$HOME/ohos-sdk"
+          done
+          mkdir -p "$HOME/ohos-sdk-layout/12"
+          for d in ets js toolchains native previewer; do
+            ln -sfn "$HOME/ohos-sdk/$d" "$HOME/ohos-sdk-layout/12/$d"
+          done
+          echo "OHOS_SDK_LAYOUT=$HOME/ohos-sdk-layout" >> "$GITHUB_ENV"
+
+      - name: Build release HAP
+        env:
+          OHOS_BASE_SDK_HOME: ${{ env.OHOS_SDK_LAYOUT }}
+          DEVECO_SDK_HOME: ${{ env.OHOS_SDK_LAYOUT }}
+        run: |
+          node node_modules/@ohos/hvigor/bin/hvigor.js --mode module \
+            -p product=default -p buildMode=release assembleHap --no-daemon
+
+      - name: Upload HAP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YuefanBox-HarmonyOS-hap
+          path: entry/build/default/outputs/default/*.hap
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            entry/build/default/outputs/default/*.hap \
+            --title "YuefanBox HarmonyOS ${{ github.ref_name }}" \
+            --generate-notes
+

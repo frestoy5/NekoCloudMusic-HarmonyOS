@@ -1,0 +1,16 @@
+/node_modules
+/oh_modules
+/entry/node_modules
+/entry/oh_modules
+/build
+/entry/build
+/.hvigor
+/entry/.hvigor
+/.idea
+/local.properties
+/oh-package-lock.json5
+/entry/oh-package-lock.json5
+*.log
+*.hap
+*.app
+

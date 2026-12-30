@@ -1,0 +1,17 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "YuefanBox 鸿蒙版"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "YuefanBox 音乐播放器"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "YuefanBox"
+    }
+  ]
+}
+
