@@ -67,9 +67,12 @@
 
    ```bash
    npm ci
-   node node_modules/@ohos/hvigor/bin/hvigor.js --mode module \
+   ./hvigorw --mode module \
      -p product=default -p buildMode=release assembleHap --no-daemon
    ```
+
+   `hvigorw` 只是把参数转发给 `node_modules` 里安装好的 hvigor；也可以直接用
+   `node node_modules/@ohos/hvigor/bin/hvigor.js ...`。
 
    产物：`entry/build/default/outputs/default/entry-default-unsigned.hap`
 

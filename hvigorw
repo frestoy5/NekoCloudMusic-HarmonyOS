@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+# 使用项目内 npm 安装的 hvigor（先执行 npm ci）。
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$ROOT"
+
+if [ ! -f node_modules/@ohos/hvigor/bin/hvigor.js ]; then
+  echo "请先执行 npm ci 安装构建工具。" >&2
+  exit 1
+fi
+
+exec node node_modules/@ohos/hvigor/bin/hvigor.js "$@"
+
