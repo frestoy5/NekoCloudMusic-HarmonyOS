@@ -1,503 +1,283 @@
 import { Playlist, Song } from '../model/Models';
 import { NeteaseApi } from '../net/NeteaseApi';
-import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 import { promptAction } from '@kit.ArkUI';
-import { AppColors } from '../theme/Theme';
-import { CircleIconButton } from './CircleIconButton';
-import { FeatureCard } from './FeatureCard';
-import { PlaylistCard } from './PlaylistCard';
+import {
+  C_FILL_SOFT,
+  C_ON_ACCENT,
+  C_RED,
+  C_TEXT,
+  C_TEXT_SUB,
+  C_TEXT_WEAK
+} from '../theme/Theme';
+import { I_ERROR } from '../theme/Icons';
+import { IconGlyph } from './IconGlyph';
 import { SectionHeader } from './SectionHeader';
-import { SongRow } from './SongRow';
+import { SongCard } from './SongCard';
+import { PlaylistCard } from './PlaylistCard';
 
-const FEATURE_ROW_LIMIT: number = 5;
-
+/** 首页：Android 版的分区顺序（每日推荐 / 直播暂未接入），视觉照 lxmusic。 */
 @Component
 export struct HomeTab {
-  @State playlists: Playlist[] = [];
-  @State newSongs: Song[] = [];
-  @State hot: string[] = [];
-  @State loading: boolean = true;
-  @State error: string = '';
-  @State filter: number = 0;
-  @StorageLink('favorites') favorites: Song[] = [];
   onOpenPlaylist: (playlist: Playlist) => void = (playlist: Playlist) => {};
   onSearch: (keyword: string) => void = (keyword: string) => {};
-  onOpenSettings: () => void = () => {};
+  @State loading: boolean = true;
+  @State error: string = '';
+  @State hotWords: string[] = [];
+  @State hotSongs: Song[] = [];
+  @State newSongs: Song[] = [];
+  @State playlists: Playlist[] = [];
+  @State refreshingPlaylists: boolean = false;
+  private loadToken: number = 0;
 
   aboutToAppear(): void {
-    this.reload();
+    this.load();
   }
 
-  private async reload(): Promise<void> {
+  private isEmpty(): boolean {
+    return this.hotWords.length === 0 && this.hotSongs.length === 0 &&
+      this.newSongs.length === 0 && this.playlists.length === 0;
+  }
+
+  private async load(): Promise<void> {
+    this.loadToken += 1;
+    const token: number = this.loadToken;
     this.loading = true;
     this.error = '';
-    const playlistsPromise: Promise<Playlist[]> = NeteaseApi.recommendedPlaylists(12);
-    const songsPromise: Promise<Song[]> = NeteaseApi.newSongs(12);
-    const hotPromise: Promise<string[]> = NeteaseApi.hotSearch();
-    let gotSomething: boolean = false;
+    const hotWordPromise: Promise<string[]> = NeteaseApi.hotSearch().catch((err: Error): string[] => {
+      console.error('hotSearch failed: ' + err.message);
+      return [];
+    });
+    const hotSongPromise: Promise<Song[]> = NeteaseApi.playlistWithSongs('3778678', 8)
+      .then((result) => result.songs)
+      .catch((err: Error): Song[] => {
+        console.error('hot rank failed: ' + err.message);
+        return [];
+      });
+    const newSongPromise: Promise<Song[]> = NeteaseApi.newSongs(12).catch((err: Error): Song[] => {
+      console.error('newSongs failed: ' + err.message);
+      return [];
+    });
+    const playlistPromise: Promise<Playlist[]> = NeteaseApi.recommendedPlaylists(12).catch((err: Error): Playlist[] => {
+      console.error('recommendedPlaylists failed: ' + err.message);
+      return [];
+    });
     try {
-      this.playlists = await playlistsPromise;
-      gotSomething = gotSomething || this.playlists.length > 0;
+      this.hotWords = await hotWordPromise;
+      this.hotSongs = await hotSongPromise;
+      this.newSongs = await newSongPromise;
+      this.playlists = await playlistPromise;
+      if (token !== this.loadToken) {
+        return;
+      }
+      if (this.isEmpty()) {
+        this.error = '暂时加载不到推荐内容，请检查网络后重试';
+      }
     } catch (err) {
-      console.error('Failed to load recommended playlists: ' + JSON.stringify(err));
+      if (token === this.loadToken) {
+        this.error = '暂时加载不到推荐内容，请检查网络后重试';
+      }
     }
-    try {
-      this.newSongs = await songsPromise;
-      gotSomething = gotSomething || this.newSongs.length > 0;
-    } catch (err) {
-      console.error('Failed to load new songs: ' + JSON.stringify(err));
+    if (token === this.loadToken) {
+      this.loading = false;
     }
-    try {
-      const hots: string[] = await hotPromise;
-      this.hot = hots.slice(0, 10);
-      gotSomething = gotSomething || this.hot.length > 0;
-    } catch (err) {
-      console.error('Failed to load hot search: ' + JSON.stringify(err));
+  }
+
+  private playAll(songs: Song[]): void {
+    if (songs.length === 0) {
+      return;
     }
-    if (!gotSomething) {
-      this.error = '加载失败，请检查网络后重试';
+    PlayerController.get().setQueue(songs, 0);
+  }
+
+  private playFrom(songs: Song[], index: number): void {
+    if (songs.length === 0) {
+      return;
     }
-    this.loading = false;
+    PlayerController.get().setQueue(songs, index);
   }
 
   private async refreshPlaylists(): Promise<void> {
+    if (this.refreshingPlaylists) {
+      return;
+    }
+    this.refreshingPlaylists = true;
     try {
-      this.playlists = await NeteaseApi.recommendedPlaylists(12);
+      const next: Playlist[] = await NeteaseApi.recommendedPlaylists(12);
+      this.playlists = next;
       promptAction.showToast({ message: '已换一批' });
     } catch (err) {
-      promptAction.showToast({ message: '刷新失败，请稍后重试' });
+      promptAction.showToast({ message: '换一批失败，请稍后再试' });
     }
-  }
-
-  private isFavorite(songId: string): boolean {
-    return this.favorites.some((song: Song): boolean => song.id === songId);
-  }
-
-  private toggleFavorite(song: Song): void {
-    AppStore.toggleFavorite(song).then((added: boolean) => {
-      promptAction.showToast({ message: added ? '已收藏' : '已取消收藏' });
-    }).catch((err: Error) => {
-      console.error('Failed to toggle favorite: ' + err.message);
-    });
-  }
-
-  private playAllNew(): void {
-    if (this.newSongs.length === 0) {
-      promptAction.showToast({ message: '新歌列表还没有加载好' });
-      return;
-    }
-    PlayerController.get().setQueue(this.newSongs, 0);
-    AppStorage.setOrCreate<boolean>('showPlayer', true);
-  }
-
-  private playNewSong(song: Song): void {
-    const index: number = this.newSongs.findIndex((item: Song): boolean => item.id === song.id);
-    if (index < 0) {
-      return;
-    }
-    PlayerController.get().setQueue(this.newSongs, index);
-    AppStorage.setOrCreate<boolean>('showPlayer', true);
-  }
-
-  private openFirstPlaylist(): void {
-    if (this.playlists.length > 0) {
-      this.onOpenPlaylist(this.playlists[0]);
-    }
+    this.refreshingPlaylists = false;
   }
 
   @Builder
-  FilterChip(index: number, icon: Resource, label: string) {
-    Row() {
-      Image(icon)
-        .width(16)
-        .height(16)
-        .fillColor(this.filter === index ? '#FFFFFF' : AppColors.textSecondary)
-      Text(label)
-        .fontSize(15)
-        .fontColor(this.filter === index ? '#FFFFFF' : AppColors.text)
-        .margin({ left: 6 })
-    }
-    .height(42)
-    .padding({ left: 16, right: 16 })
-    .backgroundColor(this.filter === index ? AppColors.chipSelected : AppColors.surface)
-    .borderRadius(21)
-    .margin({ right: 10 })
-    .shadow({ radius: 10, color: '#0F000000', offsetX: 0, offsetY: 2 })
-    .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      this.filter = index;
-    })
-  }
-
-  @Builder
-  EmptyCard(message: string) {
-    Column() {
-      Image($r('app.media.ic_music_note'))
-        .width(40)
-        .height(40)
-        .fillColor(AppColors.textMuted)
-      Text(message)
+  EmptyOrError() {
+    Column({ space: 12 }) {
+      IconGlyph({ symbol: I_ERROR, iconSize: 36, color: C_TEXT_WEAK })
+      Text(this.error.length > 0 ? this.error : '暂时没有内容')
         .fontSize(14)
-        .fontColor(AppColors.textSecondary)
-        .margin({ top: 12 })
+        .fontColor(C_TEXT_SUB)
+        .textAlign(TextAlign.Center)
+        .width('80%')
+      Button('重试')
+        .height(38)
+        .fontSize(14)
+        .fontColor(C_ON_ACCENT)
+        .backgroundColor(C_RED)
+        .borderRadius(19)
+        .padding({ left: 22, right: 22 })
+        .onClick(() => {
+          this.load();
+        })
     }
     .width('100%')
-    .padding({ top: 36, bottom: 36 })
-    .backgroundColor(AppColors.surface)
-    .borderRadius(24)
-    .margin({ top: 20 })
-  }
-
-  @Builder
-  SearchEntry() {
-    Row() {
-      Row() {
-        Image($r('app.media.ic_search'))
-          .width(20)
-          .height(20)
-          .fillColor(AppColors.textSecondary)
-        Text('搜索歌曲、歌手、歌单')
-          .fontSize(16)
-          .fontColor(AppColors.textSecondary)
-          .margin({ left: 10 })
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .height(52)
-      .padding({ left: 18, right: 18 })
-      .backgroundColor(AppColors.surface)
-      .borderRadius(26)
-      .shadow({ radius: 14, color: '#12000000', offsetX: 0, offsetY: 4 })
-      .alignItems(VerticalAlign.Center)
-      .onClick(() => {
-        this.onSearch('');
-      })
-    }
-    .width('100%')
-    .padding({ left: 20, right: 20 })
-    .margin({ top: 16 })
-  }
-
-  @Builder
-  HomeHeader() {
-    Row() {
-      Text('首页')
-        .fontSize(34)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(AppColors.text)
-      Blank()
-      CircleIconButton({
-        icon: $r('app.media.ic_settings'),
-        bgColor: '#E6FFFFFF',
-        buttonSize: 44,
-        iconSize: 22,
-        onTap: () => {
-          this.onOpenSettings();
-        }
-      })
-      CircleIconButton({
-        icon: $r('app.media.ic_search'),
-        bgColor: '#E6FFFFFF',
-        buttonSize: 44,
-        iconSize: 22,
-        onTap: () => {
-          this.onSearch('');
-        }
-      })
-        .margin({ left: 10 })
-    }
-    .width('100%')
-    .padding({ left: 20, right: 16, top: 18 })
-    .alignItems(VerticalAlign.Center)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
   }
 
   build() {
-    Scroll() {
-      Column() {
-        this.HomeHeader()
-        this.SearchEntry()
-
-        if (this.loading) {
-          Column() {
-            LoadingProgress()
-              .width(38)
-              .height(38)
-              .color(AppColors.primary)
-            Text('正在加载首页')
-              .fontSize(14)
-              .fontColor(AppColors.textSecondary)
-              .margin({ top: 12 })
-          }
-          .width('100%')
-          .padding({ top: 90, bottom: 90 })
-          .justifyContent(FlexAlign.Center)
-        } else if (this.error.length > 0) {
-          Column() {
-            Image($r('app.media.ic_error_outline'))
-              .width(44)
-              .height(44)
-              .fillColor(AppColors.textMuted)
-            Text(this.error)
-              .fontSize(14)
-              .fontColor(AppColors.textSecondary)
-              .margin({ top: 12 })
-            Text('点击重试')
-              .fontSize(14)
-              .fontColor('#FFFFFF')
-              .backgroundColor(AppColors.primary)
-              .padding({ left: 20, right: 20, top: 8, bottom: 8 })
-              .borderRadius(18)
-              .margin({ top: 16 })
-              .onClick(() => {
-                this.reload();
-              })
-          }
-          .width('100%')
-          .padding({ top: 70, bottom: 70 })
-          .justifyContent(FlexAlign.Center)
-        } else {
-          if (this.newSongs.length > 0 || this.playlists.length > 0) {
+    if (this.loading) {
+      Column({ space: 12 }) {
+        LoadingProgress()
+          .width(34)
+          .height(34)
+          .color(C_RED)
+        Text('正在加载首页…')
+          .fontSize(14)
+          .fontColor(C_TEXT_SUB)
+      }
+      .width('100%')
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+    } else if (this.isEmpty()) {
+      this.EmptyOrError()
+    } else {
+      Scroll() {
+        Column() {
+          if (this.hotWords.length > 0) {
+            SectionHeader({ title: '热门搜索' })
             Scroll() {
-              Row() {
-                if (this.newSongs.length > 0) {
-                  Column() {
-                    FeatureCard({
-                      label: '新歌速递',
-                      title: '现在就听',
-                      subtitle: this.newSongs[0].name + ' - ' + this.newSongs[0].artist,
-                      cover: this.newSongs[0].cover,
-                      bgColor: AppColors.blue,
-                      icon: $r('app.media.ic_music_note'),
-                      onTap: (): void => {
-                        this.playAllNew();
-                      }
-                    })
+              Row({ space: 8 }) {
+                ForEach(this.hotWords, (word: string) => {
+                  Row() {
+                    Text(word)
+                      .fontSize(13)
+                      .fontColor(C_TEXT)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
-                  .margin({ right: 14 })
-                }
-                if (this.playlists.length > 0) {
-                  FeatureCard({
-                    label: '宝藏歌单',
-                    title: '歌单推荐',
-                    subtitle: this.playlists[0].name,
-                    cover: this.playlists[0].cover,
-                    bgColor: AppColors.green,
-                    icon: $r('app.media.ic_queue_music'),
-                    onTap: (): void => {
-                      this.openFirstPlaylist();
-                    }
+                  .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+                  .backgroundColor(C_FILL_SOFT)
+                  .borderRadius(18)
+                  .onClick(() => {
+                    this.onSearch(word);
                   })
-                }
+                }, (word: string): string => word)
               }
-              .padding({ left: 20, right: 20 })
+              .padding({ left: 16, right: 16 })
             }
-            .width('100%')
             .scrollable(ScrollDirection.Horizontal)
             .scrollBar(BarState.Off)
+            .width('100%')
             .edgeEffect(EdgeEffect.Spring)
-            .margin({ top: 18 })
           }
 
-          Scroll() {
-            Row() {
-              this.FilterChip(0, $r('app.media.ic_star'), '精选')
-              this.FilterChip(1, $r('app.media.ic_queue_music'), '歌单')
-              this.FilterChip(2, $r('app.media.ic_music_note'), '新歌')
-              this.FilterChip(3, $r('app.media.ic_local_fire_department'), '热搜')
-            }
-            .padding({ left: 20, right: 20 })
-          }
-          .width('100%')
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .edgeEffect(EdgeEffect.Spring)
-          .margin({ top: 16 })
-
-          if (this.filter === 0) {
-            if (this.newSongs.length > 0) {
-              SectionHeader({
-                title: '新歌速递',
-                showPlay: true,
-                onPlay: (): void => {
-                  this.playAllNew();
-                }
-              })
-              ForEach(this.newSongs.slice(0, FEATURE_ROW_LIMIT), (song: Song, index: number) => {
-                SongRow({
-                  song: song,
-                  favorite: this.isFavorite(song.id),
-                  showDivider: index + 1 < Math.min(this.newSongs.length, FEATURE_ROW_LIMIT),
-                  onTap: (item: Song): void => {
-                    this.playNewSong(item);
-                  },
-                  onFavorite: (item: Song): void => {
-                    this.toggleFavorite(item);
-                  }
-                })
-              }, (song: Song, index: number): string => song.id + '-' + index.toString())
-            }
-            if (this.playlists.length > 0) {
-              SectionHeader({
-                title: '宝藏歌单推荐',
-                showRefresh: true,
-                onRefresh: (): void => {
-                  this.refreshPlaylists();
-                }
-              })
-              Scroll() {
-                Row() {
-                  ForEach(this.playlists, (playlist: Playlist) => {
-                    Column() {
-                      PlaylistCard({
-                        playlist: playlist,
-                        cardWidth: 152,
-                        onTap: (item: Playlist): void => {
-                          this.onOpenPlaylist(item);
-                        }
-                      })
-                    }
-                    .margin({ right: 14 })
-                  }, (playlist: Playlist): string => playlist.id)
-                }
-                .padding({ left: 20, right: 6 })
-              }
-              .width('100%')
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
-              .edgeEffect(EdgeEffect.Spring)
-              .margin({ top: 2, bottom: 4 })
-            }
-            if (this.newSongs.length === 0 && this.playlists.length === 0) {
-              Column() {
-                this.EmptyCard('还没有推荐内容')
-              }
-              .width('100%')
-              .padding({ left: 20, right: 20 })
-            }
-          } else if (this.filter === 1) {
+          if (this.hotSongs.length > 0) {
             SectionHeader({
-              title: '推荐歌单',
-              showRefresh: true,
-              onRefresh: (): void => {
-                this.refreshPlaylists();
+              title: '热门榜单',
+              showPlay: true,
+              onPlay: (): void => {
+                this.playAll(this.hotSongs);
               }
             })
-            if (this.playlists.length > 0) {
-              Column() {
-                Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
-                  ForEach(this.playlists, (playlist: Playlist) => {
-                    Column() {
-                      PlaylistCard({
-                        playlist: playlist,
-                        fill: true,
-                        onTap: (item: Playlist): void => {
-                          this.onOpenPlaylist(item);
-                        }
-                      })
+            Scroll() {
+              Row({ space: 10 }) {
+                ForEach(this.hotSongs, (song: Song, index: number) => {
+                  SongCard({
+                    song: song,
+                    cardWidth: 148,
+                    onTap: (): void => {
+                      this.playFrom(this.hotSongs, index);
                     }
-                    .width('48%')
-                    .margin({ bottom: 16 })
-                  }, (playlist: Playlist): string => playlist.id)
-                }
-                .width('100%')
+                  })
+                }, (song: Song, index: number): string => song.id + '-' + index.toString())
               }
-              .width('100%')
-              .padding({ left: 20, right: 20 })
-            } else {
-              Column() {
-                this.EmptyCard('还没有推荐歌单')
-              }
-              .width('100%')
-              .padding({ left: 20, right: 20 })
+              .padding({ left: 16, right: 16 })
             }
-          } else if (this.filter === 2) {
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
+          }
+
+          if (this.newSongs.length > 0) {
             SectionHeader({
               title: '新歌速递',
               showPlay: true,
               onPlay: (): void => {
-                this.playAllNew();
+                this.playAll(this.newSongs);
               }
             })
-            if (this.newSongs.length > 0) {
-              ForEach(this.newSongs, (song: Song, index: number) => {
-                SongRow({
-                  song: song,
-                  favorite: this.isFavorite(song.id),
-                  showDivider: index < this.newSongs.length - 1,
-                  onTap: (item: Song): void => {
-                    this.playNewSong(item);
-                  },
-                  onFavorite: (item: Song): void => {
-                    this.toggleFavorite(item);
-                  }
-                })
-              }, (song: Song, index: number): string => song.id + '-' + index.toString())
-            } else {
-              Column() {
-                this.EmptyCard('还没有新歌')
-              }
-              .width('100%')
-              .padding({ left: 20, right: 20 })
-            }
-          } else {
-            SectionHeader({ title: '热门搜索' })
-            if (this.hot.length > 0) {
-              Column() {
-                Column() {
-                  ForEach(this.hot, (word: string, index: number) => {
-                    Row() {
-                      Text((index + 1).toString())
-                        .fontSize(16)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(index < 3 ? AppColors.primary : AppColors.textMuted)
-                        .width(26)
-                      Text(word)
-                        .fontSize(16)
-                        .fontColor(AppColors.text)
-                        .layoutWeight(1)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      Image($r('app.media.ic_chevron_right'))
-                        .width(18)
-                        .height(18)
-                        .fillColor(AppColors.textMuted)
+            Scroll() {
+              Row({ space: 10 }) {
+                ForEach(this.newSongs, (song: Song, index: number) => {
+                  SongCard({
+                    song: song,
+                    cardWidth: 148,
+                    onTap: (): void => {
+                      this.playFrom(this.newSongs, index);
                     }
-                    .width('100%')
-                    .padding({ left: 18, right: 14, top: 13, bottom: 13 })
-                    .alignItems(VerticalAlign.Center)
-                    .onClick(() => {
-                      this.onSearch(word);
-                    })
-                  }, (word: string, index: number): string => index.toString() + word)
-                }
-                .width('100%')
-                .backgroundColor(AppColors.surface)
-                .borderRadius(24)
+                  })
+                }, (song: Song, index: number): string => song.id + '-' + index.toString())
               }
-              .width('100%')
-              .padding({ left: 20, right: 20 })
-            } else {
-              Column() {
-                this.EmptyCard('暂时没有热搜')
-              }
-              .width('100%')
-              .padding({ left: 20, right: 20 })
+              .padding({ left: 16, right: 16 })
             }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
           }
-        }
 
-        Row()
-          .width('100%')
-          .height(180)
+          if (this.playlists.length > 0) {
+            SectionHeader({
+              title: '推荐歌单',
+              actionText: this.refreshingPlaylists ? '加载中…' : '换一批',
+              onRefresh: (): void => {
+                this.refreshPlaylists();
+              }
+            })
+            Scroll() {
+              Row({ space: 10 }) {
+                ForEach(this.playlists, (playlist: Playlist) => {
+                  PlaylistCard({
+                    playlist: playlist,
+                    cardWidth: 132,
+                    onTap: (item: Playlist): void => {
+                      this.onOpenPlaylist(item);
+                    }
+                  })
+                }, (playlist: Playlist): string => playlist.id)
+              }
+              .padding({ left: 16, right: 16 })
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
+          }
+
+          Row().height(180)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
-      .alignItems(HorizontalAlign.Start)
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
     }
-    .width('100%')
-    .height('100%')
-    .scrollBar(BarState.Off)
-    .edgeEffect(EdgeEffect.Spring)
   }
 }
-

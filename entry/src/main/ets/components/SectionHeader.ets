@@ -1,62 +1,64 @@
-import { AppColors } from '../theme/Theme';
+import { C_RED, C_TEXT, F_SECTION } from '../theme/Theme';
+import { I_PLAY, I_REFRESH } from '../theme/Icons';
+import { IconGlyph } from './IconGlyph';
 
 @Component
 export struct SectionHeader {
-  title: string = '';
+  @Prop title: string = '';
   @Prop showPlay: boolean = false;
   @Prop showRefresh: boolean = false;
+  @Prop actionText: string = '';
   onPlay: () => void = () => {};
   onRefresh: () => void = () => {};
 
   build() {
     Row() {
       Text(this.title)
-        .fontSize(25)
+        .fontSize(F_SECTION)
         .fontWeight(FontWeight.Bold)
-        .fontColor(AppColors.text)
+        .fontColor(C_TEXT)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (this.showPlay) {
         Row() {
-          Image($r('app.media.ic_play_arrow'))
-            .width(18)
-            .height(18)
-            .fillColor('#FFFFFF')
+          IconGlyph({ symbol: I_PLAY, iconSize: 14, color: '#FFFFFF' })
         }
-        .width(38)
-        .height(38)
-        .borderRadius(19)
-        .backgroundColor(AppColors.primary)
+        .width(28)
+        .height(28)
+        .borderRadius(14)
+        .backgroundColor(C_RED)
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
-        .margin({ left: 12 })
+        .margin({ left: 8 })
         .onClick(() => {
           this.onPlay();
         })
       }
       Blank()
-      if (this.showRefresh) {
+      if (this.actionText.length > 0) {
+        Text(this.actionText)
+          .fontSize(13)
+          .fontColor(C_RED)
+          .padding({ left: 8, right: 2, top: 6, bottom: 6 })
+          .onClick(() => {
+            this.onRefresh();
+          })
+      } else if (this.showRefresh) {
         Row() {
-          Image($r('app.media.ic_refresh'))
-            .width(18)
-            .height(18)
-            .fillColor(AppColors.textSecondary)
+          IconGlyph({ symbol: I_REFRESH, iconSize: 18, color: C_RED })
         }
-        .width(38)
-        .height(38)
-        .borderRadius(19)
-        .backgroundColor(AppColors.surface)
+        .width(32)
+        .height(32)
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
-        .shadow({ radius: 10, color: '#12000000', offsetX: 0, offsetY: 2 })
         .onClick(() => {
           this.onRefresh();
         })
       }
     }
     .width('100%')
-    .padding({ left: 20, right: 20 })
-    .margin({ top: 22, bottom: 8 })
+    .padding({ left: 16, right: 16 })
+    .margin({ top: 20, bottom: 8 })
     .alignItems(VerticalAlign.Center)
   }
 }

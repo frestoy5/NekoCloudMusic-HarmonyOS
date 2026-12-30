@@ -1,7 +1,10 @@
 import { Song, emptySong } from '../model/Models';
 import { imageUrl } from '../util/Format';
-import { AppColors } from '../theme/Theme';
+import { C_DIVIDER, C_FILL_SOFT, C_RED, C_TEXT, C_TEXT_WEAK, F_ITEM, F_SUB, R_COVER } from '../theme/Theme';
+import { I_HEART, I_HEART_FILL } from '../theme/Icons';
+import { IconGlyph } from './IconGlyph';
 
+/** 列表歌曲行：封面 + 歌名/歌手 + 收藏。行高 70，封面 48。 */
 @Component
 export struct SongRow {
   song: Song = emptySong();
@@ -13,74 +16,53 @@ export struct SongRow {
 
   build() {
     Column() {
-      Row() {
+      Row({ space: 11 }) {
         Image(imageUrl(this.song.cover, 160))
-          .width(56)
-          .height(56)
-          .borderRadius(12)
+          .width(48)
+          .height(48)
+          .borderRadius(R_COVER)
           .objectFit(ImageFit.Cover)
-          .backgroundColor(AppColors.surfaceAlt)
-        Column() {
+          .backgroundColor(C_FILL_SOFT)
+        Column({ space: 4 }) {
           Text(this.song.name)
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppColors.text)
+            .fontSize(F_ITEM)
+            .fontColor(C_TEXT)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Row() {
-            if (this.song.vip) {
-              Text('VIP')
-                .fontSize(10)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(AppColors.amber)
-                .backgroundColor(AppColors.amberSoft)
-                .borderRadius(4)
-                .padding({ left: 5, right: 5, top: 2, bottom: 2 })
-                .margin({ right: 6 })
-            }
-            Text(this.song.artist)
-              .fontSize(13)
-              .fontColor(AppColors.textSecondary)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-          }
-          .width('100%')
-          .margin({ top: 5 })
-          .alignItems(VerticalAlign.Center)
+            .width('100%')
+          Text(this.song.artist)
+            .fontSize(F_SUB)
+            .fontColor(C_TEXT_WEAK)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
         }
         .layoutWeight(1)
-        .margin({ left: 12 })
         .alignItems(HorizontalAlign.Start)
-
         if (this.showFavorite) {
-          Row() {
-            Image(this.favorite ? $r('app.media.ic_favorite') : $r('app.media.ic_favorite_border'))
-              .width(23)
-              .height(23)
-              .fillColor(this.favorite ? AppColors.primary : AppColors.textMuted)
-          }
-          .width(40)
-          .height(40)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(VerticalAlign.Center)
-          .onClick(() => {
-            this.onFavorite(this.song);
+          IconGlyph({
+            symbol: this.favorite ? I_HEART_FILL : I_HEART,
+            iconSize: 21,
+            color: this.favorite ? C_RED : C_TEXT_WEAK
           })
+            .padding({ left: 8, top: 8, bottom: 8, right: 4 })
+            .onClick(() => {
+              this.onFavorite(this.song);
+            })
         }
       }
       .width('100%')
-      .padding({ left: 20, right: 12, top: 9, bottom: 9 })
+      .height(70)
+      .padding({ left: 16, right: 12 })
       .alignItems(VerticalAlign.Center)
       .onClick(() => {
         this.onTap(this.song);
       })
-
       if (this.showDivider) {
         Divider()
-          .strokeWidth(0.5)
-          .color(AppColors.divider)
-          .margin({ left: 88, right: 20 })
+          .strokeWidth(0.6)
+          .color(C_DIVIDER)
+          .margin({ left: 75 })
       }
     }
     .width('100%')

@@ -4,8 +4,19 @@ import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 import { formatCount, imageUrl } from '../util/Format';
 import { promptAction } from '@kit.ArkUI';
-import { AppColors } from '../theme/Theme';
+import {
+  C_BG,
+  C_CARD,
+  C_FILL_SOFT,
+  C_ON_ACCENT,
+  C_RED,
+  C_TEXT,
+  C_TEXT_SUB,
+  C_TEXT_WEAK
+} from '../theme/Theme';
+import { I_CHEVRON_LEFT, I_ERROR, I_MUSIC, I_PLAY, I_SHUFFLE } from '../theme/Icons';
 import { CircleIconButton } from '../components/CircleIconButton';
+import { IconGlyph } from '../components/IconGlyph';
 import { SectionHeader } from '../components/SectionHeader';
 import { SongRow } from '../components/SongRow';
 
@@ -84,113 +95,103 @@ export struct PlaylistPage {
     Column() {
       Row() {
         Image(imageUrl(this.info.cover, 600))
-          .width(120)
-          .height(120)
-          .borderRadius(24)
+          .width(112)
+          .height(112)
+          .borderRadius(16)
           .objectFit(ImageFit.Cover)
-          .backgroundColor(AppColors.surfaceAlt)
-          .shadow({ radius: 20, color: '#1F000000', offsetX: 0, offsetY: 8 })
+          .backgroundColor(C_FILL_SOFT)
         Column() {
           Text(this.info.name)
-            .fontSize(22)
+            .fontSize(20)
             .fontWeight(FontWeight.Bold)
-            .fontColor(AppColors.text)
+            .fontColor(C_TEXT)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           if (this.info.author.length > 0) {
             Text(this.info.author)
-              .fontSize(13)
-              .fontColor(AppColors.textSecondary)
+              .fontSize(12)
+              .fontColor(C_TEXT_SUB)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .margin({ top: 8 })
+              .margin({ top: 6 })
           }
           Row() {
-            Image($r('app.media.ic_play_arrow'))
-              .width(13)
-              .height(13)
-              .fillColor(AppColors.textSecondary)
+            IconGlyph({ symbol: I_PLAY, iconSize: 12, color: C_TEXT_SUB })
             Text(formatCount(this.info.playCount) + ' 次播放')
-              .fontSize(13)
-              .fontColor(AppColors.textSecondary)
+              .fontSize(12)
+              .fontColor(C_TEXT_SUB)
               .margin({ left: 4 })
             Text('· ' + this.songs.length.toString() + ' 首')
-              .fontSize(13)
-              .fontColor(AppColors.textSecondary)
+              .fontSize(12)
+              .fontColor(C_TEXT_SUB)
               .margin({ left: 6 })
           }
           .margin({ top: 6 })
           .alignItems(VerticalAlign.Center)
         }
         .layoutWeight(1)
-        .margin({ left: 16 })
+        .margin({ left: 14 })
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 8 })
+      .padding({ left: 16, right: 16, top: 4 })
       .alignItems(VerticalAlign.Center)
 
       if (this.info.intro.length > 0) {
         Text(this.info.intro)
-          .fontSize(13)
-          .fontColor(AppColors.textSecondary)
-          .lineHeight(19)
+          .fontSize(12)
+          .fontColor(C_TEXT_SUB)
+          .lineHeight(18)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-          .padding({ left: 20, right: 20 })
-          .margin({ top: 14 })
+          .padding({ left: 16, right: 16 })
+          .margin({ top: 12 })
       }
 
       Row() {
         Button() {
           Row() {
-            Image($r('app.media.ic_play_arrow'))
-              .width(18)
-              .height(18)
-              .fillColor('#FFFFFF')
+            IconGlyph({ symbol: I_PLAY, iconSize: 16, color: '#FFFFFF' })
             Text('播放全部')
-              .fontSize(15)
+              .fontSize(14)
               .fontColor('#FFFFFF')
               .fontWeight(FontWeight.Medium)
               .margin({ left: 6 })
           }
           .alignItems(VerticalAlign.Center)
         }
-        .height(44)
-        .padding({ left: 18, right: 20 })
-        .backgroundColor(AppColors.primary)
-        .borderRadius(22)
+        .height(42)
+        .padding({ left: 16, right: 18 })
+        .backgroundColor(C_RED)
+        .borderRadius(21)
         .onClick(() => {
           this.playAll();
         })
 
         Button() {
           Row() {
-            Image($r('app.media.ic_shuffle'))
-              .width(18)
-              .height(18)
-              .fillColor(AppColors.text)
+            IconGlyph({ symbol: I_SHUFFLE, iconSize: 16, color: C_TEXT })
             Text('随机播放')
-              .fontSize(15)
-              .fontColor(AppColors.text)
+              .fontSize(14)
+              .fontColor(C_TEXT)
               .fontWeight(FontWeight.Medium)
               .margin({ left: 6 })
           }
           .alignItems(VerticalAlign.Center)
         }
-        .height(44)
-        .padding({ left: 18, right: 20 })
-        .backgroundColor(AppColors.surface)
-        .borderRadius(22)
+        .height(42)
+        .padding({ left: 16, right: 18 })
+        .backgroundColor(C_CARD)
+        .borderRadius(21)
         .margin({ left: 10 })
         .onClick(() => {
           this.playRandom();
         })
       }
       .width('100%')
-      .padding({ left: 20, right: 20 })
-      .margin({ top: 16 })
+      .padding({ left: 16, right: 16 })
+      .margin({ top: 14 })
     }
     .width('100%')
   }
@@ -199,10 +200,9 @@ export struct PlaylistPage {
     Column() {
       Row() {
         CircleIconButton({
-          icon: $r('app.media.ic_chevron_left'),
-          bgColor: '#E6FFFFFF',
-          buttonSize: 42,
-          iconSize: 24,
+          icon: I_CHEVRON_LEFT,
+          iconSize: 22,
+          buttonSize: 40,
           onTap: () => {
             this.onBack();
           }
@@ -210,45 +210,41 @@ export struct PlaylistPage {
         Text('歌单')
           .fontSize(17)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppColors.text)
-          .margin({ left: 12 })
+          .fontColor(C_TEXT)
+          .margin({ left: 10 })
         Blank()
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 12, bottom: 4 })
+      .height(52)
+      .padding({ left: 12, right: 14 })
       .alignItems(VerticalAlign.Center)
 
       if (this.loading) {
-        Column() {
+        Column({ space: 12 }) {
           LoadingProgress()
-            .width(40)
-            .height(40)
-            .color(AppColors.primary)
+            .width(36)
+            .height(36)
+            .color(C_RED)
           Text('正在加载歌单')
             .fontSize(14)
-            .fontColor(AppColors.textSecondary)
-            .margin({ top: 12 })
+            .fontColor(C_TEXT_SUB)
         }
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else if (this.error.length > 0) {
-        Column() {
-          Image($r('app.media.ic_error_outline'))
-            .width(44)
-            .height(44)
-            .fillColor(AppColors.textMuted)
+        Column({ space: 12 }) {
+          IconGlyph({ symbol: I_ERROR, iconSize: 40, color: C_TEXT_WEAK })
           Text(this.error)
             .fontSize(14)
-            .fontColor(AppColors.textSecondary)
-            .margin({ top: 12 })
-          Text('重试')
+            .fontColor(C_TEXT_SUB)
+          Button('重试')
+            .height(38)
             .fontSize(14)
-            .fontColor('#FFFFFF')
-            .backgroundColor(AppColors.primary)
-            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
-            .borderRadius(18)
-            .margin({ top: 16 })
+            .fontColor(C_ON_ACCENT)
+            .backgroundColor(C_RED)
+            .borderRadius(19)
+            .padding({ left: 21, right: 21 })
             .onClick(() => {
               this.load();
             })
@@ -268,18 +264,14 @@ export struct PlaylistPage {
           }
           if (this.songs.length === 0) {
             ListItem() {
-              Column() {
-                Image($r('app.media.ic_music_note'))
-                  .width(40)
-                  .height(40)
-                  .fillColor(AppColors.textMuted)
+              Column({ space: 10 }) {
+                IconGlyph({ symbol: I_MUSIC, iconSize: 38, color: C_TEXT_WEAK })
                 Text('这个歌单暂时没有可播放的歌曲')
                   .fontSize(14)
-                  .fontColor(AppColors.textSecondary)
-                  .margin({ top: 12 })
+                  .fontColor(C_TEXT_SUB)
               }
               .width('100%')
-              .padding({ top: 50, bottom: 50 })
+              .padding({ top: 46, bottom: 46 })
               .justifyContent(FlexAlign.Center)
             }
           }
@@ -300,9 +292,7 @@ export struct PlaylistPage {
           }, (song: Song, index: number): string => song.id + '-' + index.toString())
 
           ListItem() {
-            Row()
-              .width('100%')
-              .height(120)
+            Row().width('100%').height(110)
           }
         }
         .width('100%')
@@ -313,7 +303,6 @@ export struct PlaylistPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppColors.bg)
+    .backgroundColor(C_BG)
   }
 }
-

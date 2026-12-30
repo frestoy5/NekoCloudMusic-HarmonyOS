@@ -3,12 +3,28 @@ import { NeteaseApi } from '../net/NeteaseApi';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 import { promptAction } from '@kit.ArkUI';
-import { AppColors } from '../theme/Theme';
-import { SectionHeader } from './SectionHeader';
-import { SongRow } from './SongRow';
+import {
+  C_BG,
+  C_CARD,
+  C_DIVIDER,
+  C_GLASS_EDGE,
+  C_GLASS_FILL,
+  C_ON_ACCENT,
+  C_RED,
+  C_TEXT,
+  C_TEXT_SUB,
+  C_TEXT_WEAK
+} from '../theme/Theme';
+import { I_CHEVRON_LEFT, I_CHEVRON_RIGHT, I_ERROR, I_FIRE, I_SEARCH } from '../theme/Icons';
+import { CircleIconButton } from '../components/CircleIconButton';
+import { IconGlyph } from '../components/IconGlyph';
+import { SectionHeader } from '../components/SectionHeader';
+import { SongRow } from '../components/SongRow';
 
 @Component
-export struct SearchTab {
+export struct SearchPage {
+  onClose: () => void = () => {};
+  initialKeyword: string = '';
   @State keyword: string = '';
   @State results: Song[] = [];
   @State hot: string[] = [];
@@ -19,7 +35,6 @@ export struct SearchTab {
   @State total: number = 0;
   @State hasMore: boolean = false;
   @StorageLink('favorites') favorites: Song[] = [];
-  initialKeyword: string = '';
   private searchToken: number = 0;
 
   aboutToAppear(): void {
@@ -32,16 +47,14 @@ export struct SearchTab {
 
   private async loadHotSearch(): Promise<void> {
     try {
-      const words: string[] = await NeteaseApi.hotSearch();
-      this.hot = words.slice(0, 10);
+      this.hot = (await NeteaseApi.hotSearch()).slice(0, 10);
     } catch (err) {
       this.hot = [];
     }
   }
 
   private startSearch(): void {
-    const keyword: string = this.keyword.trim();
-    if (keyword.length === 0) {
+    if (this.keyword.trim().length === 0) {
       promptAction.showToast({ message: '请输入搜索内容' });
       return;
     }
@@ -74,7 +87,6 @@ export struct SearchTab {
     } catch (err) {
       if (token === this.searchToken) {
         this.error = '搜索失败，请检查网络后重试';
-        this.searched = true;
       }
     }
     if (token === this.searchToken) {
@@ -105,99 +117,58 @@ export struct SearchTab {
 
   private startWord(word: string): void {
     this.keyword = word;
-    this.startSearch();
+    this.searchPage(true);
   }
 
   @Builder
-  HotCard() {
-    Column() {
-      ForEach(this.hot, (word: string, index: number) => {
-        Row() {
-          Text((index + 1).toString())
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(index < 3 ? AppColors.primary : AppColors.textMuted)
-            .width(26)
-          Text(word)
-            .fontSize(16)
-            .fontColor(AppColors.text)
-            .layoutWeight(1)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Image($r('app.media.ic_chevron_right'))
-            .width(18)
-            .height(18)
-            .fillColor(AppColors.textMuted)
-        }
-        .width('100%')
-        .padding({ left: 18, right: 14, top: 13, bottom: 13 })
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.startWord(word);
-        })
-      }, (word: string, index: number): string => index.toString() + word)
-    }
-    .width('100%')
-    .backgroundColor(AppColors.surface)
-    .borderRadius(24)
-  }
-
-  @Builder
-  StateCard(icon: Resource, message: string, actionText: string, onAction: () => void) {
-    Column() {
-      Image(icon)
-        .width(44)
-        .height(44)
-        .fillColor(AppColors.textMuted)
+  StateBox(symbol: Resource, message: string, actionText: string, onAction: () => void) {
+    Column({ space: 12 }) {
+      IconGlyph({ symbol: symbol, iconSize: 40, color: C_TEXT_WEAK })
       Text(message)
         .fontSize(14)
-        .fontColor(AppColors.textSecondary)
-        .margin({ top: 12 })
+        .fontColor(C_TEXT_SUB)
+        .textAlign(TextAlign.Center)
       if (actionText.length > 0) {
-        Text(actionText)
+        Button(actionText)
+          .height(38)
           .fontSize(14)
-          .fontColor('#FFFFFF')
-          .backgroundColor(AppColors.primary)
-          .padding({ left: 20, right: 20, top: 8, bottom: 8 })
-          .borderRadius(18)
-          .margin({ top: 16 })
+          .fontColor(C_ON_ACCENT)
+          .backgroundColor(C_RED)
+          .borderRadius(19)
+          .padding({ left: 21, right: 21 })
           .onClick(() => {
             onAction();
           })
       }
     }
     .width('100%')
-    .padding({ top: 36, bottom: 36 })
-    .backgroundColor(AppColors.surface)
-    .borderRadius(24)
-    .margin({ top: 20 })
+    .padding({ top: 40, bottom: 40 })
+    .alignItems(HorizontalAlign.Center)
   }
 
   build() {
     Column() {
-      Row() {
-        Text('搜索')
-          .fontSize(34)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(AppColors.text)
-      }
-      .width('100%')
-      .padding({ left: 20, right: 20, top: 18 })
-
-      Row() {
+      Row({ space: 10 }) {
+        CircleIconButton({
+          icon: I_CHEVRON_LEFT,
+          iconSize: 22,
+          buttonSize: 40,
+          bgColor: C_GLASS_FILL,
+          edgeColor: C_GLASS_EDGE,
+          onTap: () => {
+            this.onClose();
+          }
+        })
         Row() {
-          Image($r('app.media.ic_search'))
-            .width(20)
-            .height(20)
-            .fillColor(AppColors.textSecondary)
+          IconGlyph({ symbol: I_SEARCH, iconSize: 19, color: C_TEXT_SUB })
           TextInput({ placeholder: '搜索歌曲、歌手', text: this.keyword })
             .layoutWeight(1)
-            .height(44)
-            .fontSize(16)
-            .fontColor(AppColors.text)
-            .placeholderColor(AppColors.textMuted)
+            .height(42)
+            .fontSize(15)
+            .fontColor(C_TEXT)
+            .placeholderColor(C_TEXT_WEAK)
             .backgroundColor('#00000000')
-            .padding({ left: 8, right: 8 })
+            .padding({ left: 8, right: 6 })
             .enterKeyType(EnterKeyType.Search)
             .onChange((value: string) => {
               this.keyword = value;
@@ -206,87 +177,121 @@ export struct SearchTab {
               this.startSearch();
             })
           Button('搜索')
-            .height(38)
-            .fontSize(14)
-            .fontColor('#FFFFFF')
-            .backgroundColor(AppColors.primary)
-            .borderRadius(19)
-            .padding({ left: 16, right: 16 })
+            .height(34)
+            .fontSize(13)
+            .fontColor(C_ON_ACCENT)
+            .backgroundColor(C_RED)
+            .borderRadius(17)
+            .padding({ left: 14, right: 14 })
             .onClick(() => {
               this.startSearch();
             })
         }
-        .width('100%')
-        .height(52)
-        .padding({ left: 14, right: 6 })
-        .backgroundColor(AppColors.surface)
-        .borderRadius(26)
-        .shadow({ radius: 14, color: '#12000000', offsetX: 0, offsetY: 4 })
+        .layoutWeight(1)
+        .height(44)
+        .padding({ left: 12, right: 5 })
+        .backgroundColor(C_CARD)
+        .borderRadius(22)
         .alignItems(VerticalAlign.Center)
+        .border({ width: 0.6, color: C_GLASS_EDGE })
       }
       .width('100%')
-      .padding({ left: 20, right: 20 })
-      .margin({ top: 16 })
+      .padding({ left: 16, right: 16, top: 8, bottom: 4 })
+      .alignItems(VerticalAlign.Center)
 
       if (!this.searched) {
         Scroll() {
           Column() {
             SectionHeader({ title: '热门搜索' })
             if (this.hot.length > 0) {
-              this.HotCard()
+              Column() {
+                Column() {
+                ForEach(this.hot, (word: string, index: number) => {
+                  Row() {
+                    Text((index + 1).toString())
+                      .fontSize(16)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(index < 3 ? C_RED : C_TEXT_WEAK)
+                      .width(28)
+                    Text(word)
+                      .fontSize(15)
+                      .fontColor(C_TEXT)
+                      .layoutWeight(1)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_TEXT_WEAK })
+                  }
+                  .width('100%')
+                  .padding({ left: 16, right: 12, top: 13, bottom: 13 })
+                  .alignItems(VerticalAlign.Center)
+                  .onClick(() => {
+                    this.startWord(word);
+                  })
+                  if (index < this.hot.length - 1) {
+                    Divider()
+                      .strokeWidth(0.6)
+                      .color(C_DIVIDER)
+                      .margin({ left: 44 })
+                  }
+                }, (word: string, index: number): string => index.toString() + word)
+              }
+              .width('100%')
+              .backgroundColor(C_CARD)
+              .borderRadius(16)
+              .clip(true)
+              }
+              .width('100%')
+              .padding({ left: 16, right: 16 })
             } else {
-              this.StateCard($r('app.media.ic_local_fire_department'), '暂时没有热搜', '', () => {})
+              this.StateBox(I_FIRE, '暂时没有热搜', '', () => {})
             }
-            Row()
-              .height(180)
+            Row().height(120)
           }
           .width('100%')
-          .padding({ left: 20, right: 20 })
           .alignItems(HorizontalAlign.Start)
         }
-        .layoutWeight(1)
         .width('100%')
+        .layoutWeight(1)
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring)
       } else {
-        Row() {
-          if (this.results.length > 0) {
+        if (this.results.length > 0) {
+          Row() {
             Text('共 ' + this.total.toString() + ' 首')
               .fontSize(13)
-              .fontColor(AppColors.textSecondary)
+              .fontColor(C_TEXT_SUB)
           }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 6, bottom: 4 })
         }
-        .width('100%')
-        .padding({ left: 20, right: 20, top: 6, bottom: 4 })
 
         if (this.loading && this.results.length === 0) {
-          Column() {
+          Column({ space: 12 }) {
             LoadingProgress()
-              .width(38)
-              .height(38)
-              .color(AppColors.primary)
+              .width(36)
+              .height(36)
+              .color(C_RED)
             Text('正在搜索')
               .fontSize(14)
-              .fontColor(AppColors.textSecondary)
-              .margin({ top: 12 })
+              .fontColor(C_TEXT_SUB)
           }
           .width('100%')
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else if (this.error.length > 0 && this.results.length === 0) {
           Column() {
-            this.StateCard($r('app.media.ic_error_outline'), this.error, '重试', () => {
+            this.StateBox(I_ERROR, this.error, '重试', () => {
               this.searchPage(true);
             })
           }
           .width('100%')
-          .padding({ left: 20, right: 20 })
+          .padding({ left: 16, right: 16 })
         } else if (this.results.length === 0) {
           Column() {
-            this.StateCard($r('app.media.ic_search'), '没有找到相关歌曲', '', () => {})
+            this.StateBox(I_SEARCH, '没有找到相关歌曲', '', () => {})
           }
           .width('100%')
-          .padding({ left: 20, right: 20 })
+          .padding({ left: 16, right: 16 })
         } else {
           List() {
             ForEach(this.results, (song: Song, index: number) => {
@@ -312,15 +317,15 @@ export struct SearchTab {
                     LoadingProgress()
                       .width(18)
                       .height(18)
-                      .color(AppColors.primary)
+                      .color(C_RED)
                     Text('加载中')
                       .fontSize(14)
-                      .fontColor(AppColors.textSecondary)
+                      .fontColor(C_TEXT_SUB)
                       .margin({ left: 8 })
                   } else {
                     Text('加载更多')
                       .fontSize(14)
-                      .fontColor(AppColors.primary)
+                      .fontColor(C_RED)
                   }
                 }
                 .width('100%')
@@ -336,9 +341,7 @@ export struct SearchTab {
             }
 
             ListItem() {
-              Row()
-                .width('100%')
-                .height(180)
+              Row().width('100%').height(120)
             }
           }
           .width('100%')
@@ -350,7 +353,7 @@ export struct SearchTab {
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(C_BG)
     .alignItems(HorizontalAlign.Start)
   }
 }
-

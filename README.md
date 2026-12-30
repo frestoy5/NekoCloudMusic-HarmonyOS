@@ -9,32 +9,41 @@
 > 这不是 APK 套壳或改名。Android 版约 9.6 万行 Kotlin，本仓库是第一个可编译的
 > 鸿蒙原生版本，先把「网易云搜索 + 歌单 + 播放 + 歌词 + 收藏」这条主链路跑通。
 
-## 当前功能（v1.0.1）
+## 当前功能（v1.0.2）
 
-- 首页：推荐歌单、新歌速递
-- 搜索：歌曲搜索（分页加载）、热门搜索
+- 首页：热门搜索、热门榜单、新歌速递、推荐歌单；推荐歌单支持「换一批」
+- 搜索：从顶栏进入，歌曲搜索（分页加载）、热门搜索
 - 歌单：歌单详情，按 `trackIds` 批量补全曲目（最多加载前 500 首）
 - 播放：用 `AVPlayer` 播放，支持播放/暂停、上一首/下一首、进度拖动、
   顺序 / 单曲 / 随机三种模式，以及播放队列面板
 - 歌词：LRC 解析、中文翻译合并、逐行高亮并自动滚动
-- 账号：导入 / 清除网易云 Cookie，显示当前昵称与头像、账号歌单
+- 历史：最近播放 / 收藏 / 网易云三个来源标签
+- 动态：保留页面入口，B 站关注动态的数据尚未接入
+- 账号：从左侧抽屉进入账号中心；导入 / 清除网易云 Cookie，显示当前昵称与头像、账号歌单
 - 收藏：本机「我喜欢的音乐」，通过 Preferences 持久化
 - 后台播放：AVSession 媒体控制 + 长时任务（AUDIO_PLAYBACK）
 - 设置：播放音质（标准 / 较高 / 高品质）、后台播放开关、清除本机收藏、GitHub 源码入口
-- UI：参考 HarmonyOS 系统音乐应用重做——浅灰底、白色大圆角卡片、黑色选中胶囊、
-  红色强调色、浮层玻璃迷你播放条 / 底部导航、全屏播放页
+- UI：参考 lxmusic-harmony / HarmonyOS 音乐的做法重做——官方系统符号图标、
+  浅灰底 + 白卡 + 红强调、悬浮玻璃迷你播放条与底栏、深色模糊封面歌词播放页
+- 导航：首页 / 动态 / 历史（按 Android 版去掉番剧），搜索在顶栏，
+  账号中心与设置收进左侧抽屉
 
 ## 界面与图标
 
-- 首页采用大标题 + 搜索胶囊 + 彩色推荐封面卡 + 可切换的「精选 / 歌单 / 新歌 / 热搜」胶囊；
-  歌曲列表为封面 + 标题 + 标签 + 歌手 + 收藏的卡片行。
-- 迷你播放条与底部导航是浮动的半透明玻璃层，叠加在滚动内容之上；播放页带封面模糊背景、
-  可切换歌词、进度条和播放队列底部弹层。
-- 图标使用 Google Material Design Icons（Rounded）的 SVG，按主题色统一着色；
-  许可与来源见 `THIRD_PARTY_NOTICES.md`。
+- 页面大标题、分区标题、封面卡、歌曲行、胶囊分段、设置分组、玻璃底栏 / 迷你栏，
+  以及播放页的深色模糊封面 + 歌词版式，都参考了 lxmusic-harmony 的实现方式。
+- 图标全部使用 HarmonyOS 官方符号图标（`SymbolGlyph` + `sys.symbol.*`），
+  不再使用 emoji、杂项符号或自绘 SVG 图标。
+- 颜色和字号走资源 token：`resources/base/element/color.json` 是亮色，
+  `resources/dark/element/color.json` 是深色，跟随系统切换。
+- 当前工程编译在 OpenHarmony API 12。lxmusic-harmony 使用的 HDS 组件
+  （`HdsTabs`、系统材质等）和 API 20+ 光效无法在 API 12 上编译，
+  所以玻璃层用 `backgroundBlurStyle` + 半透明 token 自绘兜底，布局和配色保持一致。
 
 ## 尚未迁移
 
+- 番剧（按需求不移植）
+- B 站动态 / 直播（动态页目前是 UI 占位，数据尚未接入）
 - 其它音源：咪咕、酷我、酷狗、QQ 音乐、B 站、YouTube
 - 一起听、自定义 LX / MusicFree 音源、投屏、下载、本地扫描
 - 音效 / 均衡器、悬浮歌词、主题与应用图标、灵动岛等 Android 专属能力
@@ -99,7 +108,7 @@ GitHub Actions 会自动构建并上传 HAP；推送 `v*` tag 时会创建 Relea
 ## 安装
 
 未签名 HAP 不能直接安装到 HarmonyOS NEXT。请在有签名的环境里重签，或把本工程
-导入 DevEco Studio 配置签名。开发者本人目前没有 HarmonyOS 真机，v1.0.1 只验证了
+导入 DevEco Studio 配置签名。开发者本人目前没有 HarmonyOS 真机，v1.0.2 只验证了
 ArkTS 编译和 HAP 打包，运行时行为欢迎在真机反馈 Issue。
 
 ## 目录
@@ -109,12 +118,13 @@ AppScope/                         应用级配置与图标
 entry/
   src/main/ets/
     entryability/EntryAbility.ets 入口 Ability
-    pages/                        Index、播放页、歌单页、Cookie 页、设置页
-    components/                   标签页、歌曲行、迷你播放条等
+    pages/                        Index、搜索页、账号中心、播放页、歌单页、Cookie 页、设置页
+    components/                   首页 / 动态 / 历史标签页、歌曲行、封面卡、迷你播放条等
     player/PlayerController.ets   AVPlayer 与播放队列
     net/NeteaseApi.ets            网易云公开接口
     store/AppStore.ets            Cookie / 收藏的持久化
-    theme/Theme.ets               配色与版本信息
+    theme/Theme.ets               颜色 token、字号、版本信息
+    theme/Icons.ets               系统符号图标表
     util/                         时长格式化、LRC 解析
   src/main/resources/             资源
 build-profile.json5               SDK 与产品配置
@@ -127,7 +137,8 @@ build-profile.json5               SDK 与产品配置
   `/api/song/lyric` 等），v1 不引入 WEAPI / EAPI 加密。
 - 播放直接使用系统 `AVPlayer`，音频 URL 会把 `http://` 换成 `https://` 以适配默认网络策略。
 - Cookie 只保存在本机 Preferences，不会上传到任何第三方。
-- 播放音质、后台播放开关和收藏都保存在本机 Preferences。
+- 播放音质、后台播放开关、收藏、最近播放和 Cookie 都保存在本机 Preferences。
+- 最近播放和历史库风格参考了 Android 版的 Library：歌曲行、来源标签、空态。
 
 ## 致谢与许可
 
@@ -135,8 +146,10 @@ build-profile.json5               SDK 与产品配置
 - 上游项目里的网易云接口、加密与部分播放器实现参考了
   [NeriPlayer](https://github.com/cwuom/NeriPlayer) 及其 fork（GPL-3.0）：
   https://github.com/cwuom/NeriPlayer
-- 界面图标来自 [Material Design Icons](https://github.com/google/material-design-icons)
-  （Apache-2.0），见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 界面设计参考了 [lxmusic-harmony](https://github.com/Adamaik/lxmusic-harmony)
+  （Apache-2.0，Copyright 2026 Adamaik）：颜色 token、字号体系、系统符号图标用法、
+  玻璃层与底部栏 / 迷你栏 / 设置页等组件结构。详见
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目以 **GPL-3.0** 发布，见 [LICENSE](LICENSE)。
 
 ## 免责声明

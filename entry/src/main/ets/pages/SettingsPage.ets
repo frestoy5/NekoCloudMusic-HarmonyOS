@@ -2,9 +2,38 @@ import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
-import { AppColors, AppInfo } from '../theme/Theme';
-import { CircleIconButton } from '../components/CircleIconButton';
 import { Song } from '../model/Models';
+import { imageUrl } from '../util/Format';
+import {
+  AppInfo,
+  C_BG,
+  C_CARD,
+  C_CHEVRON,
+  C_DIVIDER,
+  C_FILL_SOFT,
+  C_ICON_BLUE,
+  C_ICON_CORAL,
+  C_ICON_GREEN,
+  C_ICON_ORANGE,
+  C_ICON_PURPLE,
+  C_RED,
+  C_TEXT,
+  C_TEXT_SUB,
+  C_TEXT_WEAK,
+  F_TITLE
+} from '../theme/Theme';
+import {
+  I_CHEVRON_RIGHT,
+  I_CLOSE,
+  I_EXTERNAL,
+  I_INFO,
+  I_PERSON,
+  I_PLAY_CIRCLE,
+  I_TRASH,
+  I_VOLUME
+} from '../theme/Icons';
+import { CircleIconButton } from '../components/CircleIconButton';
+import { IconGlyph } from '../components/IconGlyph';
 
 @Component
 export struct SettingsPage {
@@ -13,6 +42,8 @@ export struct SettingsPage {
   @StorageLink('quality') quality: string = 'exhigh';
   @StorageLink('backgroundPlay') backgroundPlay: boolean = true;
   @StorageLink('cookie') cookie: string = '';
+  @StorageLink('nickname') nickname: string = '';
+  @StorageLink('avatar') avatar: string = '';
   @StorageLink('favorites') favorites: Song[] = [];
 
   private cycleQuality(): void {
@@ -47,7 +78,7 @@ export struct SettingsPage {
       },
       secondaryButton: {
         value: '清除',
-        fontColor: AppColors.danger,
+        fontColor: C_RED,
         action: () => {
           AppStore.clearFavorites().then(() => {
             promptAction.showToast({ message: '已清除本机收藏' });
@@ -70,206 +101,233 @@ export struct SettingsPage {
   SectionLabel(text: string) {
     Text(text)
       .fontSize(14)
-      .fontColor(AppColors.textSecondary)
+      .fontColor(C_TEXT_SUB)
       .width('100%')
-      .margin({ left: 12, top: 22, bottom: 10 })
+      .margin({ left: 12, top: 20, bottom: 8 })
   }
 
   @Builder
-  AccountRow() {
+  IconBadge(symbol: Resource, color: ResourceColor) {
     Row() {
-      Text('网易云账号')
-        .fontSize(17)
-        .fontColor(AppColors.text)
-      Blank()
-      Text(this.cookie.length > 0 ? '已登录' : '未登录')
-        .fontSize(14)
-        .fontColor(AppColors.textSecondary)
-      Image($r('app.media.ic_chevron_right'))
-        .width(18)
-        .height(18)
-        .fillColor(AppColors.textMuted)
-        .margin({ left: 4 })
+      IconGlyph({ symbol: symbol, iconSize: 20, color: color })
     }
-    .width('100%')
-    .height(58)
-    .padding({ left: 18, right: 12 })
+    .width(36)
+    .height(36)
+    .borderRadius(18)
+    .backgroundColor(C_FILL_SOFT)
+    .justifyContent(FlexAlign.Center)
     .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      this.onOpenCookie();
-    })
   }
 
   build() {
     Column() {
       Row() {
         Text('设置')
-          .fontSize(34)
+          .fontSize(F_TITLE)
           .fontWeight(FontWeight.Bold)
-          .fontColor(AppColors.text)
+          .fontColor(C_TEXT)
         Blank()
         CircleIconButton({
-          icon: $r('app.media.ic_close'),
-          bgColor: '#E6FFFFFF',
-          buttonSize: 44,
-          iconSize: 22,
+          icon: I_CLOSE,
+          iconSize: 20,
+          buttonSize: 40,
           onTap: () => {
             this.onClose();
           }
         })
       }
       .width('100%')
-      .padding({ left: 20, right: 16, top: 18, bottom: 6 })
+      .height(60)
+      .padding({ left: 18, right: 14 })
       .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
+          Column() {
+            Row({ space: 12 }) {
+              if (this.avatar.length > 0) {
+                Image(imageUrl(this.avatar, 200))
+                  .width(44)
+                  .height(44)
+                  .borderRadius(22)
+                  .objectFit(ImageFit.Cover)
+                  .backgroundColor(C_FILL_SOFT)
+              } else {
+                Row() {
+                  IconGlyph({ symbol: I_PERSON, iconSize: 22, color: C_RED })
+                }
+                .width(44)
+                .height(44)
+                .borderRadius(22)
+                .backgroundColor(C_FILL_SOFT)
+                .justifyContent(FlexAlign.Center)
+              }
+              Column({ space: 3 }) {
+                Text(this.nickname.length > 0 ? this.nickname : (this.cookie.length > 0 ? '已导入 Cookie' : '网易云账号'))
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(C_TEXT)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(this.cookie.length > 0 ? '已登录 · 点击管理账号' : '导入 Cookie 后同步账号歌单')
+                  .fontSize(12)
+                  .fontColor(C_TEXT_SUB)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              Button(this.cookie.length > 0 ? '管理' : '导入')
+                .height(32)
+                .fontSize(13)
+                .fontColor('#FFFFFF')
+                .backgroundColor(C_RED)
+                .borderRadius(16)
+                .padding({ left: 14, right: 14 })
+                .onClick(() => {
+                  this.onOpenCookie();
+                })
+            }
+            .width('100%')
+            .padding({ left: 14, right: 12, top: 14, bottom: 14 })
+            .alignItems(VerticalAlign.Center)
+          }
+          .width('100%')
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
+          .onClick(() => {
+            this.onOpenCookie();
+          })
+
           this.SectionLabel('通用')
 
           Column() {
-            Row() {
+            Row({ space: 12 }) {
+              this.IconBadge(I_VOLUME, C_ICON_BLUE)
               Text('播放音质')
-                .fontSize(17)
-                .fontColor(AppColors.text)
+                .fontSize(16)
+                .fontColor(C_TEXT)
               Blank()
               Text(AppStore.qualityLabel(this.quality))
-                .fontSize(14)
-                .fontColor(AppColors.textSecondary)
-              Image($r('app.media.ic_chevron_right'))
-                .width(18)
-                .height(18)
-                .fillColor(AppColors.textMuted)
-                .margin({ left: 4 })
+                .fontSize(13)
+                .fontColor(C_TEXT_SUB)
+              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
             }
             .width('100%')
             .height(58)
-            .padding({ left: 18, right: 12 })
+            .padding({ left: 14, right: 12 })
             .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.cycleQuality();
             })
 
             Divider()
-              .strokeWidth(0.5)
-              .color(AppColors.divider)
-              .margin({ left: 18, right: 18 })
+              .strokeWidth(0.6)
+              .color(C_DIVIDER)
+              .margin({ left: 60, right: 14 })
 
-            Row() {
-              Column() {
+            Row({ space: 12 }) {
+              this.IconBadge(I_PLAY_CIRCLE, C_ICON_GREEN)
+              Column({ space: 3 }) {
                 Text('后台播放')
-                  .fontSize(17)
-                  .fontColor(AppColors.text)
+                  .fontSize(16)
+                  .fontColor(C_TEXT)
                 Text('切到后台或锁屏时继续播放')
                   .fontSize(12)
-                  .fontColor(AppColors.textSecondary)
-                  .margin({ top: 4 })
+                  .fontColor(C_TEXT_SUB)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
-
               Toggle({ type: ToggleType.Switch, isOn: this.backgroundPlay })
-                .selectedColor(AppColors.primary)
+                .selectedColor(C_RED)
                 .onChange((isOn: boolean) => {
                   this.changeBackgroundPlay(isOn);
                 })
             }
             .width('100%')
-            .height(76)
-            .padding({ left: 18, right: 14 })
+            .height(68)
+            .padding({ left: 14, right: 12 })
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
-
-          this.SectionLabel('账号')
-
-          Column() {
-            this.AccountRow()
-          }
-          .width('100%')
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
 
           this.SectionLabel('数据')
 
           Column() {
-            Row() {
+            Row({ space: 12 }) {
+              this.IconBadge(I_TRASH, C_ICON_CORAL)
               Text('清除本机收藏')
-                .fontSize(17)
-                .fontColor(AppColors.text)
+                .fontSize(16)
+                .fontColor(C_TEXT)
               Blank()
               Text(this.favorites.length.toString() + ' 首')
-                .fontSize(14)
-                .fontColor(AppColors.textSecondary)
-              Image($r('app.media.ic_chevron_right'))
-                .width(18)
-                .height(18)
-                .fillColor(AppColors.textMuted)
-                .margin({ left: 4 })
+                .fontSize(13)
+                .fontColor(C_TEXT_SUB)
+              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
             }
             .width('100%')
             .height(58)
-            .padding({ left: 18, right: 12 })
+            .padding({ left: 14, right: 12 })
             .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.clearFavorites();
             })
           }
           .width('100%')
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
 
           this.SectionLabel('关于')
 
           Column() {
-            Row() {
+            Row({ space: 12 }) {
+              this.IconBadge(I_INFO, C_ICON_BLUE)
               Text('版本')
-                .fontSize(17)
-                .fontColor(AppColors.text)
+                .fontSize(16)
+                .fontColor(C_TEXT)
               Blank()
               Text(AppInfo.version)
-                .fontSize(14)
-                .fontColor(AppColors.textSecondary)
+                .fontSize(13)
+                .fontColor(C_TEXT_SUB)
             }
             .width('100%')
             .height(58)
-            .padding({ left: 18, right: 18 })
+            .padding({ left: 14, right: 14 })
             .alignItems(VerticalAlign.Center)
 
             Divider()
-              .strokeWidth(0.5)
-              .color(AppColors.divider)
-              .margin({ left: 18, right: 18 })
+              .strokeWidth(0.6)
+              .color(C_DIVIDER)
+              .margin({ left: 60, right: 14 })
 
-            Row() {
+            Row({ space: 12 }) {
+              this.IconBadge(I_EXTERNAL, C_ICON_PURPLE)
               Text('GitHub 源码')
-                .fontSize(17)
-                .fontColor(AppColors.text)
+                .fontSize(16)
+                .fontColor(C_TEXT)
               Blank()
-              Image($r('app.media.ic_chevron_right'))
-                .width(18)
-                .height(18)
-                .fillColor(AppColors.textMuted)
+              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
             }
             .width('100%')
             .height(58)
-            .padding({ left: 18, right: 12 })
+            .padding({ left: 14, right: 12 })
             .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.openRepo();
             })
           }
           .width('100%')
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
 
           Text('YuefanBox HarmonyOS · GPL-3.0')
             .fontSize(12)
-            .fontColor(AppColors.textMuted)
+            .fontColor(C_TEXT_WEAK)
             .width('100%')
             .textAlign(TextAlign.Center)
-            .margin({ top: 28, bottom: 30 })
+            .margin({ top: 24, bottom: 30 })
         }
         .width('100%')
         .padding({ left: 16, right: 16 })
@@ -282,7 +340,6 @@ export struct SettingsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppColors.bg)
+    .backgroundColor(C_BG)
   }
 }
-

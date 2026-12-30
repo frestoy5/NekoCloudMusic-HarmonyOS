@@ -1,65 +1,57 @@
 import { Playlist, emptyPlaylist } from '../model/Models';
 import { formatCount, imageUrl } from '../util/Format';
-import { AppColors } from '../theme/Theme';
+import { C_FILL_SOFT, C_TEXT, F_SUB } from '../theme/Theme';
+import { I_PLAY } from '../theme/Icons';
+import { IconGlyph } from './IconGlyph';
 
 @Component
 export struct PlaylistCard {
   playlist: Playlist = emptyPlaylist();
-  @Prop cardWidth: number = 152;
+  @Prop cardWidth: number = 132;
   @Prop fill: boolean = false;
   onTap: (playlist: Playlist) => void = (playlist: Playlist) => {};
 
   build() {
     Column() {
       Stack({ alignContent: Alignment.BottomStart }) {
-        Image(imageUrl(this.playlist.cover, 500))
+        Image(imageUrl(this.playlist.cover, 400))
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Cover)
-          .backgroundColor(AppColors.surfaceAlt)
+          .backgroundColor(C_FILL_SOFT)
         Row()
           .width('100%')
           .height('100%')
           .linearGradient({
             angle: 180,
-            colors: [
-              ['#00000000', 0.55],
-              ['#66000000', 1.0]
-            ]
+            colors: [['#00000000', 0.55], ['#80000000', 1.0]]
           })
         if (this.playlist.playCount > 0) {
-          Row() {
-            Image($r('app.media.ic_play_arrow'))
-              .width(14)
-              .height(14)
-              .fillColor('#FFFFFF')
+          Row({ space: 3 }) {
+            IconGlyph({ symbol: I_PLAY, iconSize: 11, color: '#FFFFFF' })
             Text(formatCount(this.playlist.playCount))
-              .fontSize(12)
+              .fontSize(F_SUB)
               .fontColor('#FFFFFF')
-              .margin({ left: 3 })
           }
-          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .margin({ left: 8, bottom: 8 })
+          .padding({ left: 8, right: 6, bottom: 7 })
           .alignItems(VerticalAlign.Center)
         }
       }
       .width('100%')
       .aspectRatio(1)
-      .borderRadius(18)
+      .borderRadius(14)
       .clip(true)
-      .backgroundColor(AppColors.surfaceAlt)
 
       Text(this.playlist.name)
-        .fontSize(15)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppColors.text)
+        .fontSize(14)
+        .fontColor(C_TEXT)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .margin({ top: 7 })
         .width('100%')
-        .margin({ top: 8 })
+        .textAlign(TextAlign.Start)
     }
     .width(this.fill ? '100%' : this.cardWidth)
-    .alignItems(HorizontalAlign.Start)
     .onClick(() => {
       this.onTap(this.playlist);
     })

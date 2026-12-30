@@ -2,8 +2,21 @@ import { AppStore } from '../store/AppStore';
 import { NeteaseApi } from '../net/NeteaseApi';
 import { UserInfo } from '../model/Models';
 import { promptAction } from '@kit.ArkUI';
-import { AppColors } from '../theme/Theme';
+import {
+  C_BG,
+  C_CARD,
+  C_FILL_SOFT,
+  C_ON_ACCENT,
+  C_RED,
+  C_RED_TINT,
+  C_TEXT,
+  C_TEXT_SUB,
+  C_TEXT_WEAK,
+  F_TITLE
+} from '../theme/Theme';
+import { I_CLOSE, I_KEY } from '../theme/Icons';
 import { CircleIconButton } from '../components/CircleIconButton';
+import { IconGlyph } from '../components/IconGlyph';
 
 @Component
 export struct CookiePage {
@@ -46,25 +59,25 @@ export struct CookiePage {
     Row() {
       Row() {
         Text(index.toString())
-          .fontSize(13)
+          .fontSize(12)
           .fontWeight(FontWeight.Bold)
-          .fontColor(AppColors.text)
+          .fontColor(C_TEXT)
       }
-      .width(26)
-      .height(26)
-      .borderRadius(13)
-      .backgroundColor(AppColors.surfaceAlt)
+      .width(24)
+      .height(24)
+      .borderRadius(12)
+      .backgroundColor(C_FILL_SOFT)
       .justifyContent(FlexAlign.Center)
       .alignItems(VerticalAlign.Center)
       Text(text)
-        .fontSize(14)
-        .fontColor(AppColors.text)
-        .lineHeight(21)
+        .fontSize(13)
+        .fontColor(C_TEXT)
+        .lineHeight(20)
         .layoutWeight(1)
         .margin({ left: 10 })
     }
     .width('100%')
-    .margin({ top: 12 })
+    .margin({ top: 10 })
     .alignItems(VerticalAlign.Top)
   }
 
@@ -72,90 +85,86 @@ export struct CookiePage {
     Column() {
       Row() {
         Text('导入 Cookie')
-          .fontSize(30)
+          .fontSize(F_TITLE)
           .fontWeight(FontWeight.Bold)
-          .fontColor(AppColors.text)
+          .fontColor(C_TEXT)
         Blank()
         CircleIconButton({
-          icon: $r('app.media.ic_close'),
-          bgColor: '#E6FFFFFF',
-          buttonSize: 42,
-          iconSize: 22,
+          icon: I_CLOSE,
+          iconSize: 20,
+          buttonSize: 40,
           onTap: () => {
             this.onClose();
           }
         })
       }
       .width('100%')
-      .padding({ left: 20, right: 16, top: 18, bottom: 8 })
+      .height(60)
+      .padding({ left: 18, right: 14 })
       .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
           Row() {
             Row() {
-              Image($r('app.media.ic_key'))
-                .width(24)
-                .height(24)
-                .fillColor(AppColors.primary)
+              IconGlyph({ symbol: I_KEY, iconSize: 22, color: C_RED })
             }
-            .width(48)
-            .height(48)
-            .borderRadius(24)
-            .backgroundColor(AppColors.primarySoft)
+            .width(44)
+            .height(44)
+            .borderRadius(22)
+            .backgroundColor(C_RED_TINT)
             .justifyContent(FlexAlign.Center)
             .alignItems(VerticalAlign.Center)
-            Column() {
+            Column({ space: 3 }) {
               Text('网易云账号')
-                .fontSize(17)
+                .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(AppColors.text)
+                .fontColor(C_TEXT)
               Text('导入 Cookie 后可同步账号歌单与会员音质')
-                .fontSize(13)
-                .fontColor(AppColors.textSecondary)
-                .margin({ top: 4 })
+                .fontSize(12)
+                .fontColor(C_TEXT_SUB)
             }
             .layoutWeight(1)
             .margin({ left: 12 })
             .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
-          .padding(18)
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
+          .padding(15)
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
           .alignItems(VerticalAlign.Center)
 
           Column() {
             Text('获取方式')
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
-              .fontColor(AppColors.text)
+              .fontColor(C_TEXT)
               .width('100%')
             this.Step(1, '在浏览器登录 music.163.com。')
             this.Step(2, '打开开发者工具（或抓包工具），找到请求头里的 Cookie。')
             this.Step(3, '复制整串 Cookie，粘贴到下方。至少需要包含 MUSIC_U。')
           }
           .width('100%')
-          .padding(18)
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
-          .margin({ top: 16 })
+          .padding(15)
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
+          .margin({ top: 12 })
           .alignItems(HorizontalAlign.Start)
 
           Column() {
             Text('Cookie')
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
-              .fontColor(AppColors.text)
+              .fontColor(C_TEXT)
               .width('100%')
             TextArea({ placeholder: '在此粘贴 Cookie', text: this.cookieText })
               .width('100%')
-              .height(160)
+              .height(150)
               .fontSize(13)
-              .fontColor(AppColors.text)
-              .placeholderColor(AppColors.textMuted)
-              .backgroundColor(AppColors.bg)
-              .borderRadius(16)
+              .fontColor(C_TEXT)
+              .placeholderColor(C_TEXT_WEAK)
+              .backgroundColor(C_FILL_SOFT)
+              .borderRadius(12)
               .padding(12)
               .margin({ top: 10 })
               .onChange((value: string) => {
@@ -163,20 +172,20 @@ export struct CookiePage {
               })
           }
           .width('100%')
-          .padding(18)
-          .backgroundColor(AppColors.surface)
-          .borderRadius(24)
-          .margin({ top: 16 })
+          .padding(15)
+          .backgroundColor(C_CARD)
+          .borderRadius(16)
+          .margin({ top: 12 })
           .alignItems(HorizontalAlign.Start)
 
           Button(this.saving ? '保存中…' : '保存')
             .width('100%')
-            .height(48)
-            .fontSize(16)
-            .fontColor('#FFFFFF')
-            .backgroundColor(AppColors.primary)
-            .borderRadius(24)
-            .margin({ top: 20 })
+            .height(46)
+            .fontSize(15)
+            .fontColor(C_ON_ACCENT)
+            .backgroundColor(C_RED)
+            .borderRadius(23)
+            .margin({ top: 18 })
             .enabled(!this.saving)
             .onClick(() => {
               this.save();
@@ -185,12 +194,12 @@ export struct CookiePage {
           if (this.cookieText.length > 0) {
             Button('清除登录信息')
               .width('100%')
-              .height(48)
-              .fontSize(15)
-              .fontColor(AppColors.danger)
-              .backgroundColor(AppColors.surface)
-              .borderRadius(24)
-              .margin({ top: 12 })
+              .height(44)
+              .fontSize(14)
+              .fontColor(C_RED)
+              .backgroundColor(C_CARD)
+              .borderRadius(22)
+              .margin({ top: 10 })
               .onClick(() => {
                 this.clear();
               })
@@ -198,13 +207,13 @@ export struct CookiePage {
 
           Text('Cookie 只保存在本机，用于向网易云接口表明登录状态，不会上传到任何第三方服务器。')
             .fontSize(12)
-            .fontColor(AppColors.textMuted)
+            .fontColor(C_TEXT_WEAK)
             .lineHeight(18)
             .width('100%')
-            .margin({ top: 18 })
+            .margin({ top: 16 })
         }
         .width('100%')
-        .padding({ left: 20, right: 20, top: 8, bottom: 30 })
+        .padding({ left: 16, right: 16, top: 4, bottom: 30 })
         .alignItems(HorizontalAlign.Start)
       }
       .layoutWeight(1)
@@ -214,7 +223,6 @@ export struct CookiePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppColors.bg)
+    .backgroundColor(C_BG)
   }
 }
-

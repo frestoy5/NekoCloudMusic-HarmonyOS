@@ -343,7 +343,7 @@ export class NeteaseApi {
     return words;
   }
 
-  static async playlistWithSongs(playlistId: string): Promise<PlaylistWithSongs> {
+  static async playlistWithSongs(playlistId: string, limit: number = MAX_PLAYLIST_TRACKS): Promise<PlaylistWithSongs> {
     const params: Map<string, string> = new Map<string, string>();
     params.set('id', playlistId);
     params.set('n', '100000');
@@ -355,6 +355,7 @@ export class NeteaseApi {
       throw new Error('歌单不存在或已下架');
     }
     const playlist: Playlist = mapPlaylist(detail);
+    const maxTracks: number = limit > 0 ? Math.min(limit, MAX_PLAYLIST_TRACKS) : MAX_PLAYLIST_TRACKS;
     const ids: string[] = [];
     if (detail.trackIds !== undefined) {
       for (let i = 0; i < detail.trackIds.length; i++) {
@@ -366,9 +367,9 @@ export class NeteaseApi {
     }
     let songs: Song[] = [];
     if (detail.tracks !== undefined && detail.tracks.length > 0 && detail.tracks.length >= ids.length) {
-      songs = detail.tracks.map((raw: RawSong): Song => mapSong(raw));
+      songs = detail.tracks.slice(0, maxTracks).map((raw: RawSong): Song => mapSong(raw));
     } else if (ids.length > 0) {
-      const cappedIds: string[] = ids.slice(0, MAX_PLAYLIST_TRACKS);
+      const cappedIds: string[] = ids.slice(0, maxTracks);
       const songMap: Map<string, Song> = new Map<string, Song>();
       for (let start = 0; start < cappedIds.length; start += DETAIL_CHUNK_SIZE) {
         const chunk: string[] = cappedIds.slice(start, start + DETAIL_CHUNK_SIZE);
@@ -384,9 +385,9 @@ export class NeteaseApi {
         }
       }
     } else if (detail.tracks !== undefined) {
-      songs = detail.tracks.map((raw: RawSong): Song => mapSong(raw));
+      songs = detail.tracks.slice(0, maxTracks).map((raw: RawSong): Song => mapSong(raw));
     }
-    return { playlist: playlist, songs: songs };
+    return { playlist: playlist, songs: songs.slice(0, maxTracks) };
   }
 
   static async songUrl(songId: string): Promise<ResolveResult> {

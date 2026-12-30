@@ -1,35 +1,32 @@
-import { AppColors } from '../theme/Theme';
+import { C_GLASS_EDGE, C_GLASS_FILL, C_ICON } from '../theme/Theme';
+import { IconGlyph } from './IconGlyph';
 
+/** 圆形图标按钮。顶栏用「10% 白底 + 1vp 描边」的配方，不用玻璃和阴影。 */
 @Component
 export struct CircleIconButton {
   @Prop icon: Resource;
-  @Prop iconColor: string = AppColors.text;
-  @Prop bgColor: string = AppColors.surface;
-  @Prop buttonSize: number = 44;
-  @Prop iconSize: number = 22;
-  @Prop withShadow: boolean = true;
+  @Prop iconColor: ResourceColor = C_ICON;
+  @Prop bgColor: ResourceColor = C_GLASS_FILL;
+  @Prop edgeColor: ResourceColor = C_GLASS_EDGE;
+  @Prop buttonSize: number = 40;
+  @Prop iconSize: number = 20;
+  @Prop withShadow: boolean = false;
+  @Prop label: string = '';
   onTap: () => void = () => {};
 
   build() {
-    Button() {
-      Image(this.icon)
-        .width(this.iconSize)
-        .height(this.iconSize)
-        .fillColor(this.iconColor)
+    Button({ type: ButtonType.Circle, stateEffect: true }) {
+      IconGlyph({ symbol: this.icon, iconSize: this.iconSize, color: this.iconColor })
     }
-    .type(ButtonType.Circle)
     .width(this.buttonSize)
     .height(this.buttonSize)
     .padding(0)
     .backgroundColor(this.bgColor)
-    .shadow({
-      radius: this.withShadow ? 14 : 0,
-      color: '#14000000',
-      offsetX: 0,
-      offsetY: 4
-    })
+    .border({ width: 0.8, color: this.edgeColor })
     .onClick(() => {
       this.onTap();
     })
+    .accessibilityText(this.label)
+    .accessibilityLevel(this.label.length > 0 ? 'yes' : 'auto')
   }
 }

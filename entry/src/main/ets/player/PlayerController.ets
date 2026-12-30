@@ -6,6 +6,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { promptAction } from '@kit.ArkUI';
 import { Song } from '../model/Models';
 import { NeteaseApi } from '../net/NeteaseApi';
+import { AppStore } from '../store/AppStore';
 
 export class PlayerController {
   private static instance: PlayerController | null = null;
@@ -198,6 +199,7 @@ export class PlayerController {
     AppStorage.setOrCreate<number>('durationMs', song.durationMs);
     AppStorage.setOrCreate<boolean>('loadingSong', true);
     AppStorage.setOrCreate<boolean>('isPlaying', false);
+    AppStore.recordRecent(song);
     this.playWhenPrepared = true;
     this.loadToken += 1;
     const token: number = this.loadToken;

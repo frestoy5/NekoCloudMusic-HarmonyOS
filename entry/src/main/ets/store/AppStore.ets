@@ -7,6 +7,7 @@ const KEY_COOKIE: string = 'cookie';
 const KEY_FAVORITES: string = 'favorites';
 const KEY_QUALITY: string = 'quality';
 const KEY_BACKGROUND_PLAY: string = 'backgroundPlay';
+const KEY_RECENT: string = 'recentSongs';
 
 export class AppStore {
   private static pref: preferences.Preferences | null = null;
@@ -15,10 +16,12 @@ export class AppStore {
   private static favorites: Song[] = [];
   private static quality: string = 'exhigh';
   private static backgroundPlay: boolean = true;
+  private static recentSongs: Song[] = [];
 
   static setDefaults(): void {
     AppStorage.setOrCreate<string>('cookie', '');
     AppStorage.setOrCreate<Song[]>('favorites', []);
+    AppStorage.setOrCreate<Song[]>('recentSongs', []);
     AppStorage.setOrCreate<string>('nickname', '');
     AppStorage.setOrCreate<string>('avatar', '');
     AppStorage.setOrCreate<string>('userId', '');
@@ -71,6 +74,16 @@ export class AppStore {
       const backgroundPlay: boolean = backgroundText !== 'false';
       AppStore.backgroundPlay = backgroundPlay;
       AppStorage.setOrCreate<boolean>('backgroundPlay', backgroundPlay);
+      const recentJson: string = await pref.get(KEY_RECENT, '') as string;
+      if (recentJson.length > 0) {
+        try {
+          const recent: Song[] = JSON.parse(recentJson) as Song[];
+          AppStore.recentSongs = recent;
+          AppStorage.setOrCreate<Song[]>('recentSongs', recent);
+        } catch (err) {
+          console.error('Failed to restore recent songs: ' + JSON.stringify(err));
+        }
+      }
     } catch (err) {
       console.error('Failed to load preferences: ' + JSON.stringify(err));
     }
@@ -173,5 +186,17 @@ export class AppStore {
     AppStore.favorites = [];
     AppStorage.setOrCreate<Song[]>('favorites', []);
     await AppStore.persist(KEY_FAVORITES, '[]');
+  }
+
+  static async recordRecent(song: Song): Promise<void> {
+    if (song.id.length === 0) {
+      return;
+    }
+    const next: Song[] = [song].concat(
+      AppStore.recentSongs.filter((item: Song): boolean => item.id !== song.id)
+    ).slice(0, 100);
+    AppStore.recentSongs = next;
+    AppStorage.setOrCreate<Song[]>('recentSongs', next);
+    await AppStore.persist(KEY_RECENT, JSON.stringify(next));
   }
 }
