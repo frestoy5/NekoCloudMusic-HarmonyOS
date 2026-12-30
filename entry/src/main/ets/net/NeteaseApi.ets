@@ -393,7 +393,7 @@ export class NeteaseApi {
     const params: Map<string, string> = new Map<string, string>();
     params.set('id', songId);
     params.set('ids', '[' + songId + ']');
-    params.set('br', '320000');
+    params.set('br', AppStore.qualityBr().toString());
     let text: string = '';
     try {
       text = await requestText('GET', '/api/song/enhance/player/url', params);
@@ -483,4 +483,3 @@ export class NeteaseApi {
     return rawList.map((raw: RawPlaylistBase): Playlist => mapPlaylist(raw));
   }
 }
-

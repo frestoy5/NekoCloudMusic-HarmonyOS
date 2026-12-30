@@ -4,6 +4,10 @@ import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 import { imageUrl } from '../util/Format';
 import { promptAction } from '@kit.ArkUI';
+import { AppColors, AppInfo } from '../theme/Theme';
+import { CircleIconButton } from './CircleIconButton';
+import { PlaylistCard } from './PlaylistCard';
+import { SectionHeader } from './SectionHeader';
 import { SongRow } from './SongRow';
 
 @Component
@@ -17,6 +21,7 @@ export struct MineTab {
   @State userError: string = '';
   onShowCookie: () => void = () => {};
   onOpenPlaylist: (playlist: Playlist) => void = (playlist: Playlist) => {};
+  onOpenSettings: () => void = () => {};
 
   aboutToAppear(): void {
     if (this.cookie.length > 0) {
@@ -45,7 +50,6 @@ export struct MineTab {
       } else {
         AppStorage.setOrCreate<string>('nickname', info.nickname);
         AppStorage.setOrCreate<string>('avatar', info.avatar);
-        AppStorage.setOrCreate<string>('userId', info.userId);
         const lists: Playlist[] = await NeteaseApi.userPlaylists(info.userId);
         this.playlists = lists;
       }
@@ -85,193 +89,248 @@ export struct MineTab {
     AppStorage.setOrCreate<boolean>('showPlayer', true);
   }
 
+  private playAllFavorites(): void {
+    if (this.favorites.length === 0) {
+      return;
+    }
+    PlayerController.get().setQueue(this.favorites, 0);
+    AppStorage.setOrCreate<boolean>('showPlayer', true);
+  }
+
+  @Builder
+  Profile() {
+    Row() {
+      Row() {
+        if (this.avatar.length > 0) {
+          Image(imageUrl(this.avatar, 200))
+            .width(64)
+            .height(64)
+            .borderRadius(32)
+            .objectFit(ImageFit.Cover)
+            .backgroundColor(AppColors.surfaceAlt)
+            .border({ width: 2, color: '#FFFFFF' })
+        } else {
+          Row() {
+            Image($r('app.media.ic_person'))
+              .width(30)
+              .height(30)
+              .fillColor(AppColors.primary)
+          }
+          .width(64)
+          .height(64)
+          .borderRadius(32)
+          .backgroundColor(AppColors.primarySoft)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+        }
+        Column() {
+          Text(this.nickname.length > 0 ? this.nickname : (this.cookie.length > 0 ? '已导入 Cookie' : '未登录'))
+            .fontSize(19)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppColors.text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(this.cookie.length > 0 ? '网易云账号' : '导入 Cookie 可同步账号歌单')
+            .fontSize(13)
+            .fontColor(AppColors.textSecondary)
+            .margin({ top: 4 })
+        }
+        .layoutWeight(1)
+        .margin({ left: 14 })
+        .alignItems(HorizontalAlign.Start)
+
+        Button(this.cookie.length > 0 ? '更换' : '导入')
+          .height(36)
+          .fontSize(14)
+          .fontColor('#FFFFFF')
+          .backgroundColor(AppColors.primary)
+          .borderRadius(18)
+          .padding({ left: 16, right: 16 })
+          .onClick(() => {
+            this.onShowCookie();
+          })
+      }
+      .width('100%')
+      .padding(18)
+      .backgroundColor(AppColors.surface)
+      .borderRadius(28)
+      .shadow({ radius: 18, color: '#12000000', offsetX: 0, offsetY: 5 })
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20 })
+    .margin({ top: 16 })
+  }
+
+  @Builder
+  ProfileStatus() {
+    Row() {
+      if (this.loadingUser) {
+        LoadingProgress()
+          .width(16)
+          .height(16)
+          .color(AppColors.primary)
+        Text('正在读取账号信息')
+          .fontSize(12)
+          .fontColor(AppColors.textSecondary)
+          .margin({ left: 8 })
+      } else if (this.userError.length > 0) {
+        Text(this.userError)
+          .fontSize(12)
+          .fontColor(AppColors.danger)
+      } else {
+        Row()
+          .width(8)
+          .height(8)
+          .borderRadius(4)
+          .backgroundColor('#2FA36B')
+        Text('已登录')
+          .fontSize(12)
+          .fontColor(AppColors.textSecondary)
+          .margin({ left: 6 })
+      }
+      Blank()
+      Text('退出登录')
+        .fontSize(12)
+        .fontColor(AppColors.textMuted)
+        .padding(6)
+        .onClick(() => {
+          this.logout();
+        })
+    }
+    .width('100%')
+    .padding({ left: 26, right: 20, top: 10 })
+    .alignItems(VerticalAlign.Center)
+  }
+
   build() {
     Scroll() {
       Column() {
-        Text('我的')
-          .fontSize(24)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#2B2226')
-          .width('100%')
-          .margin({ top: 14, bottom: 14 })
-
         Row() {
-          if (this.avatar.length > 0) {
-            Image(imageUrl(this.avatar, 200))
-              .width(64)
-              .height(64)
-              .borderRadius(32)
-              .objectFit(ImageFit.Cover)
-              .backgroundColor('#F4E7ED')
-          } else {
-            Stack() {
-              Circle()
-                .width(64)
-                .height(64)
-                .fill('#FFEAF1')
-              Text('♪')
-                .fontSize(28)
-                .fontColor('#E4557A')
+          Text('我的')
+            .fontSize(34)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppColors.text)
+          Blank()
+          CircleIconButton({
+            icon: $r('app.media.ic_settings'),
+            bgColor: '#E6FFFFFF',
+            buttonSize: 44,
+            iconSize: 22,
+            onTap: () => {
+              this.onOpenSettings();
             }
-          }
-          Column() {
-            Text(this.nickname.length > 0 ? this.nickname : (this.cookie.length > 0 ? '已导入 Cookie' : '未登录'))
-              .fontSize(18)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#2B2226')
-            Text(this.cookie.length > 0 ? '网易云账号' : '导入 Cookie 后可查看账号歌单')
-              .fontSize(12)
-              .fontColor('#9A8C91')
-              .margin({ top: 4 })
-          }
-          .layoutWeight(1)
-          .margin({ left: 14 })
-          .alignItems(HorizontalAlign.Start)
-
-          Text(this.cookie.length > 0 ? '更换' : '导入')
-            .fontSize(13)
-            .fontColor('#E4557A')
-            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-            .backgroundColor('#FFEAF1')
-            .borderRadius(16)
-            .onClick(() => {
-              this.onShowCookie();
-            })
+          })
         }
         .width('100%')
-        .padding(16)
-        .backgroundColor('#FFFFFF')
-        .borderRadius(20)
+        .padding({ left: 20, right: 16, top: 18 })
         .alignItems(VerticalAlign.Center)
 
+        this.Profile()
+
         if (this.cookie.length > 0) {
-          Row() {
-            if (this.loadingUser) {
+          this.ProfileStatus()
+        }
+
+        if (this.cookie.length > 0) {
+          SectionHeader({ title: '我的歌单' })
+          if (this.loadingUser) {
+            Row() {
               LoadingProgress()
-                .width(18)
-                .height(18)
-                .color('#E4557A')
-              Text('正在读取账号信息')
-                .fontSize(12)
-                .fontColor('#B5A6AC')
-                .margin({ left: 8 })
-            } else if (this.userError.length > 0) {
-              Text(this.userError)
-                .fontSize(12)
-                .fontColor('#D9534F')
-            } else {
-              Text('已登录')
-                .fontSize(12)
-                .fontColor('#8DB38A')
+                .width(20)
+                .height(20)
+                .color(AppColors.primary)
+              Text('正在读取账号歌单')
+                .fontSize(13)
+                .fontColor(AppColors.textSecondary)
+                .margin({ left: 10 })
             }
-            Blank()
-            Text('退出登录')
-              .fontSize(12)
-              .fontColor('#B5A6AC')
-              .padding(6)
-              .onClick(() => {
-                this.logout();
-              })
-          }
-          .width('100%')
-          .padding({ left: 8, right: 4, top: 8 })
-        }
-
-        if (this.playlists.length > 0) {
-          Text('我的歌单')
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#2B2226')
             .width('100%')
-            .margin({ top: 22, bottom: 10 })
-
-          Column() {
-            ForEach(this.playlists, (playlist: Playlist, index: number) => {
+            .padding({ left: 24, top: 6, bottom: 6 })
+          } else if (this.playlists.length > 0) {
+            Scroll() {
               Row() {
-                Image(imageUrl(playlist.cover, 120))
-                  .width(48)
-                  .height(48)
-                  .borderRadius(10)
-                  .objectFit(ImageFit.Cover)
-                  .backgroundColor('#F4E7ED')
-                Column() {
-                  Text(playlist.name)
-                    .fontSize(14)
-                    .fontColor('#2B2226')
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text((playlist.special ? '我喜欢的音乐 · ' : '') + playlist.songCount.toString() + ' 首')
-                    .fontSize(11)
-                    .fontColor('#B5A6AC')
-                    .margin({ top: 4 })
-                }
-                .layoutWeight(1)
-                .margin({ left: 12 })
-                .alignItems(HorizontalAlign.Start)
-                Text('›')
-                  .fontSize(22)
-                  .fontColor('#CDBFC5')
+                ForEach(this.playlists, (playlist: Playlist) => {
+                  Column() {
+                    PlaylistCard({
+                      playlist: playlist,
+                      cardWidth: 152,
+                      onTap: (item: Playlist): void => {
+                        this.onOpenPlaylist(item);
+                      }
+                    })
+                  }
+                  .margin({ right: 14 })
+                }, (playlist: Playlist, index: number): string => playlist.id + '-' + index.toString())
               }
-              .width('100%')
-              .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-              .alignItems(VerticalAlign.Center)
-              .onClick(() => {
-                this.onOpenPlaylist(playlist);
-              })
-            }, (playlist: Playlist, index: number): string => playlist.id + '-' + index.toString())
+              .padding({ left: 20, right: 6 })
+            }
+            .width('100%')
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .edgeEffect(EdgeEffect.Spring)
           }
-          .width('100%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius(16)
         }
 
-        Text('我喜欢的音乐（本机）')
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#2B2226')
-          .width('100%')
-          .margin({ top: 22, bottom: 10 })
+        SectionHeader({
+          title: '我喜欢的音乐',
+          showPlay: this.favorites.length > 0,
+          onPlay: (): void => {
+            this.playAllFavorites();
+          }
+        })
 
         if (this.favorites.length === 0) {
-          Text('还没有收藏歌曲，点歌曲右侧的 ♡ 即可收藏')
-            .fontSize(13)
-            .fontColor('#B5A6AC')
-            .width('100%')
-            .padding(16)
-            .backgroundColor('#FFFFFF')
-            .borderRadius(16)
-        } else {
           Column() {
-            ForEach(this.favorites, (song: Song, index: number) => {
-              SongRow({
-                song: song,
-                index: index,
-                showIndex: false,
-                favorite: this.isFavorite(song.id),
-                onTap: (item: Song): void => {
-                  this.playFavorite(item);
-                },
-                onFavorite: (item: Song): void => {
-                  this.toggleFavorite(item);
-                }
-              })
-            }, (song: Song, index: number): string => song.id + '-' + index.toString())
+            Column() {
+              Image($r('app.media.ic_favorite_border'))
+                .width(38)
+                .height(38)
+                .fillColor(AppColors.textMuted)
+              Text('还没有收藏的歌曲')
+                .fontSize(15)
+                .fontColor(AppColors.text)
+                .margin({ top: 12 })
+              Text('点歌曲右侧的爱心，收藏会保存在本机')
+                .fontSize(12)
+                .fontColor(AppColors.textSecondary)
+                .margin({ top: 6 })
+            }
+            .width('100%')
+            .padding({ top: 30, bottom: 30 })
+            .backgroundColor(AppColors.surface)
+            .borderRadius(24)
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius(16)
-          .padding({ top: 4, bottom: 4 })
+          .padding({ left: 20, right: 20 })
+        } else {
+          ForEach(this.favorites, (song: Song, index: number) => {
+            SongRow({
+              song: song,
+              favorite: this.isFavorite(song.id),
+              showDivider: index < this.favorites.length - 1,
+              onTap: (item: Song): void => {
+                this.playFavorite(item);
+              },
+              onFavorite: (item: Song): void => {
+                this.toggleFavorite(item);
+              }
+            })
+          }, (song: Song, index: number): string => song.id + '-' + index.toString())
         }
 
-        Text('YuefanBox HarmonyOS · 基于 NekoCloudMusic 改写')
-          .fontSize(11)
-          .fontColor('#C3B4BA')
+        Text('YuefanBox HarmonyOS · ' + AppInfo.version)
+          .fontSize(12)
+          .fontColor(AppColors.textMuted)
           .width('100%')
           .textAlign(TextAlign.Center)
-          .margin({ top: 28, bottom: 10 })
+          .margin({ top: 28 })
+
+        Row()
+          .width('100%')
+          .height(180)
       }
       .width('100%')
-      .padding({ left: 16, right: 16 })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

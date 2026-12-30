@@ -5,12 +5,16 @@ import { Song } from '../model/Models';
 const PREF_NAME: string = 'yuefanbox';
 const KEY_COOKIE: string = 'cookie';
 const KEY_FAVORITES: string = 'favorites';
+const KEY_QUALITY: string = 'quality';
+const KEY_BACKGROUND_PLAY: string = 'backgroundPlay';
 
 export class AppStore {
   private static pref: preferences.Preferences | null = null;
   private static initPromise: Promise<void> | null = null;
   private static cookie: string = '';
   private static favorites: Song[] = [];
+  private static quality: string = 'exhigh';
+  private static backgroundPlay: boolean = true;
 
   static setDefaults(): void {
     AppStorage.setOrCreate<string>('cookie', '');
@@ -27,6 +31,9 @@ export class AppStore {
     AppStorage.setOrCreate<number>('playMode', 0);
     AppStorage.setOrCreate<number>('queueIndex', -1);
     AppStorage.setOrCreate<number>('queueSize', 0);
+    AppStorage.setOrCreate<boolean>('showQueue', false);
+    AppStorage.setOrCreate<string>('quality', 'exhigh');
+    AppStorage.setOrCreate<boolean>('backgroundPlay', true);
   }
 
   static init(context: common.UIAbilityContext): Promise<void> {
@@ -55,6 +62,15 @@ export class AppStore {
           console.error('Failed to restore favorites: ' + JSON.stringify(err));
         }
       }
+      const quality: string = await pref.get(KEY_QUALITY, 'exhigh') as string;
+      if (quality.length > 0) {
+        AppStore.quality = quality;
+        AppStorage.setOrCreate<string>('quality', quality);
+      }
+      const backgroundText: string = await pref.get(KEY_BACKGROUND_PLAY, 'true') as string;
+      const backgroundPlay: boolean = backgroundText !== 'false';
+      AppStore.backgroundPlay = backgroundPlay;
+      AppStorage.setOrCreate<boolean>('backgroundPlay', backgroundPlay);
     } catch (err) {
       console.error('Failed to load preferences: ' + JSON.stringify(err));
     }
@@ -106,5 +122,56 @@ export class AppStore {
     await AppStore.persist(KEY_FAVORITES, JSON.stringify(next));
     return !exists;
   }
-}
 
+  static getQuality(): string {
+    return AppStore.quality;
+  }
+
+  static qualityLabel(quality: string): string {
+    if (quality === 'standard') {
+      return '标准';
+    }
+    if (quality === 'higher') {
+      return '较高';
+    }
+    return '高品质';
+  }
+
+  static qualityBr(): number {
+    if (AppStore.quality === 'standard') {
+      return 128000;
+    }
+    if (AppStore.quality === 'higher') {
+      return 192000;
+    }
+    return 320000;
+  }
+
+  static async setQuality(quality: string): Promise<void> {
+    AppStore.quality = quality;
+    AppStorage.setOrCreate<string>('quality', quality);
+    await AppStore.persist(KEY_QUALITY, quality);
+  }
+
+  static nextQuality(): string {
+    if (AppStore.quality === 'exhigh') {
+      return 'standard';
+    }
+    if (AppStore.quality === 'standard') {
+      return 'higher';
+    }
+    return 'exhigh';
+  }
+
+  static async setBackgroundPlay(enabled: boolean): Promise<void> {
+    AppStore.backgroundPlay = enabled;
+    AppStorage.setOrCreate<boolean>('backgroundPlay', enabled);
+    await AppStore.persist(KEY_BACKGROUND_PLAY, enabled ? 'true' : 'false');
+  }
+
+  static async clearFavorites(): Promise<void> {
+    AppStore.favorites = [];
+    AppStorage.setOrCreate<Song[]>('favorites', []);
+    await AppStore.persist(KEY_FAVORITES, '[]');
+  }
+}

@@ -1,6 +1,7 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 
@@ -17,6 +18,15 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    const mainWindow = windowStage.getMainWindowSync();
+    mainWindow.setWindowSystemBarProperties({
+      statusBarColor: '#F2F3F5',
+      statusBarContentColor: '#111318',
+      navigationBarColor: '#F2F3F5',
+      navigationBarContentColor: '#111318'
+    }).catch((err: BusinessError) => {
+      hilog.warn(0x0000, TAG, 'Failed to set system bar properties: %{public}s', err.message);
+    });
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x0000, TAG, 'Failed to load the content: %{public}s', JSON.stringify(err));

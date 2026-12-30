@@ -1,48 +1,67 @@
 import { Playlist, emptyPlaylist } from '../model/Models';
 import { formatCount, imageUrl } from '../util/Format';
+import { AppColors } from '../theme/Theme';
 
 @Component
 export struct PlaylistCard {
   playlist: Playlist = emptyPlaylist();
+  @Prop cardWidth: number = 152;
+  @Prop fill: boolean = false;
   onTap: (playlist: Playlist) => void = (playlist: Playlist) => {};
 
   build() {
     Column() {
-      Image(imageUrl(this.playlist.cover, 400))
-        .width('100%')
-        .aspectRatio(1)
-        .borderRadius(14)
-        .objectFit(ImageFit.Cover)
-        .backgroundColor('#F4E7ED')
-      Text(this.playlist.name)
-        .fontSize(13)
-        .fontColor('#2B2226')
-        .fontWeight(FontWeight.Medium)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .margin({ top: 8 })
-        .width('100%')
-      Row() {
-        Text('▷ ' + formatCount(this.playlist.playCount))
-          .fontSize(11)
-          .fontColor('#B5A6AC')
-        if (this.playlist.author.length > 0) {
-          Text(' · ' + this.playlist.author)
-            .fontSize(11)
-            .fontColor('#B5A6AC')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+      Stack({ alignContent: Alignment.BottomStart }) {
+        Image(imageUrl(this.playlist.cover, 500))
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Cover)
+          .backgroundColor(AppColors.surfaceAlt)
+        Row()
+          .width('100%')
+          .height('100%')
+          .linearGradient({
+            angle: 180,
+            colors: [
+              ['#00000000', 0.55],
+              ['#66000000', 1.0]
+            ]
+          })
+        if (this.playlist.playCount > 0) {
+          Row() {
+            Image($r('app.media.ic_play_arrow'))
+              .width(14)
+              .height(14)
+              .fillColor('#FFFFFF')
+            Text(formatCount(this.playlist.playCount))
+              .fontSize(12)
+              .fontColor('#FFFFFF')
+              .margin({ left: 3 })
+          }
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+          .margin({ left: 8, bottom: 8 })
+          .alignItems(VerticalAlign.Center)
         }
       }
       .width('100%')
-      .margin({ top: 4 })
+      .aspectRatio(1)
+      .borderRadius(18)
+      .clip(true)
+      .backgroundColor(AppColors.surfaceAlt)
+
+      Text(this.playlist.name)
+        .fontSize(15)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppColors.text)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+        .margin({ top: 8 })
     }
-    .width('100%')
+    .width(this.fill ? '100%' : this.cardWidth)
     .alignItems(HorizontalAlign.Start)
     .onClick(() => {
       this.onTap(this.playlist);
     })
   }
 }
-

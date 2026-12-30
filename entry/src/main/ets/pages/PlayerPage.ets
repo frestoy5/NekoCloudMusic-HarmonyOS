@@ -5,6 +5,8 @@ import { AppStore } from '../store/AppStore';
 import { formatDuration, imageUrl } from '../util/Format';
 import { lyricIndexAt } from '../util/Lrc';
 import { promptAction } from '@kit.ArkUI';
+import { AppColors } from '../theme/Theme';
+import { CircleIconButton } from '../components/CircleIconButton';
 
 @Component
 export struct PlayerPage {
@@ -16,11 +18,11 @@ export struct PlayerPage {
   @StorageLink('durationMs') durationMs: number = 0;
   @StorageLink('playMode') playMode: number = 0;
   @StorageLink('queueIndex') queueIndex: number = -1;
+  @StorageLink('showQueue') showQueue: boolean = false;
   @StorageLink('favorites') favorites: Song[] = [];
   @State lyrics: LyricLine[] = [];
   @State lyricIndex: number = -1;
   @State showLyrics: boolean = false;
-  @State showQueue: boolean = false;
   @State queue: Song[] = [];
   @State dragging: boolean = false;
   @State dragValue: number = 0;
@@ -29,6 +31,9 @@ export struct PlayerPage {
 
   aboutToAppear(): void {
     this.loadLyrics();
+    if (this.showQueue) {
+      this.queue = PlayerController.get().getQueue();
+    }
   }
 
   onSongChanged(): void {
@@ -114,14 +119,30 @@ export struct PlayerPage {
     this.showQueue = true;
   }
 
-  private modeText(): string {
+  private modeIcon(): Resource {
     if (this.playMode === 1) {
-      return '单曲';
+      return $r('app.media.ic_repeat_one');
     }
     if (this.playMode === 2) {
-      return '随机';
+      return $r('app.media.ic_shuffle');
     }
-    return '顺序';
+    return $r('app.media.ic_repeat');
+  }
+
+  private modeLabel(mode: number): string {
+    if (mode === 1) {
+      return '单曲循环';
+    }
+    if (mode === 2) {
+      return '随机播放';
+    }
+    return '顺序播放';
+  }
+
+  private cycleMode(): void {
+    PlayerController.get().cycleMode();
+    const mode: number = AppStorage.get<number>('playMode') ?? 0;
+    promptAction.showToast({ message: this.modeLabel(mode) });
   }
 
   private currentLyricText(): string {
@@ -142,50 +163,236 @@ export struct PlayerPage {
     }
   }
 
-  build() {
-    Stack() {
+  private lyricButtonIcon(): Resource {
+    return this.showLyrics ? $r('app.media.ic_album') : $r('app.media.ic_lyrics');
+  }
+
+  private lyricButtonText(): string {
+    return this.showLyrics ? '封面' : '歌词';
+  }
+
+  @Builder
+  TopBar() {
+    Row() {
+      CircleIconButton({
+        icon: $r('app.media.ic_expand_more'),
+        iconColor: AppColors.text,
+        bgColor: '#CCFFFFFF',
+        buttonSize: 42,
+        iconSize: 26,
+        onTap: () => {
+          this.onClose();
+        }
+      })
+      Text('正在播放')
+        .fontSize(14)
+        .fontColor(AppColors.textSecondary)
+        .layoutWeight(1)
+        .textAlign(TextAlign.Center)
+      CircleIconButton({
+        icon: this.currentFav() ? $r('app.media.ic_favorite') : $r('app.media.ic_favorite_border'),
+        iconColor: this.currentFav() ? AppColors.primary : AppColors.textSecondary,
+        bgColor: '#CCFFFFFF',
+        buttonSize: 42,
+        iconSize: 22,
+        onTap: () => {
+          this.toggleFavorite();
+        }
+      })
+    }
+    .width('100%')
+    .height(56)
+    .padding({ left: 16, right: 16 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  LyricsPanel() {
+    if (this.lyrics.length === 0) {
       Column() {
-        Row() {
-          Text('⌄')
-            .fontSize(32)
-            .fontColor('#2B2226')
-            .width(48)
-            .textAlign(TextAlign.Center)
-            .onClick(() => {
-              this.onClose();
-            })
-          Text('正在播放')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#2B2226')
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-          if (this.currentSong !== null) {
-            Text(this.currentFav() ? '♥' : '♡')
-              .fontSize(24)
-              .fontColor(this.currentFav() ? '#E4557A' : '#C9B8BF')
-              .width(48)
-              .textAlign(TextAlign.Center)
-              .onClick(() => {
-                this.toggleFavorite();
-              })
-          } else {
-            Text('')
-              .width(48)
+        Image($r('app.media.ic_music_note'))
+          .width(36)
+          .height(36)
+          .fillColor(AppColors.textMuted)
+        Text('暂无歌词')
+          .fontSize(14)
+          .fontColor(AppColors.textSecondary)
+          .margin({ top: 12 })
+      }
+      .width('100%')
+      .height(300)
+      .backgroundColor('#99FFFFFF')
+      .borderRadius(24)
+      .justifyContent(FlexAlign.Center)
+    } else {
+      List({ scroller: this.scroller }) {
+        ForEach(this.lyrics, (line: LyricLine, index: number) => {
+          ListItem() {
+            Column() {
+              Text(line.text)
+                .fontSize(index === this.lyricIndex ? 18 : 15)
+                .fontWeight(index === this.lyricIndex ? FontWeight.Bold : FontWeight.Normal)
+                .fontColor(index === this.lyricIndex ? AppColors.primary : AppColors.text)
+                .textAlign(TextAlign.Center)
+                .width('100%')
+              if (line.translation.length > 0) {
+                Text(line.translation)
+                  .fontSize(12)
+                  .fontColor(index === this.lyricIndex ? AppColors.textSecondary : AppColors.textMuted)
+                  .textAlign(TextAlign.Center)
+                  .width('100%')
+                  .margin({ top: 4 })
+              }
+            }
+            .width('100%')
+            .padding({ top: 10, bottom: 10, left: 8, right: 8 })
           }
+        }, (line: LyricLine, index: number): string => index.toString() + '-' + line.timeMs.toString())
+      }
+      .width('100%')
+      .height(300)
+      .backgroundColor('#99FFFFFF')
+      .borderRadius(24)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.None)
+    }
+  }
+
+  @Builder
+  QueuePanel() {
+    Column() {
+      Column() {
+        Row()
+          .width(38)
+          .height(4)
+          .borderRadius(2)
+          .backgroundColor('#DDE1E8')
+          .margin({ top: 8 })
+        Row() {
+          Text('播放队列')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppColors.text)
+          Text(' · ' + this.queue.length.toString())
+            .fontSize(13)
+            .fontColor(AppColors.textSecondary)
+          Blank()
+          CircleIconButton({
+            icon: $r('app.media.ic_close'),
+            iconColor: AppColors.textSecondary,
+            bgColor: '#F2F3F5',
+            buttonSize: 38,
+            iconSize: 20,
+            withShadow: false,
+            onTap: () => {
+              this.showQueue = false;
+            }
+          })
         }
         .width('100%')
-        .height(56)
+        .height(52)
         .alignItems(VerticalAlign.Center)
+
+        if (this.queue.length === 0) {
+          Text('队列为空')
+            .fontSize(14)
+            .fontColor(AppColors.textSecondary)
+            .margin({ top: 30 })
+        } else {
+          List() {
+            ForEach(this.queue, (song: Song, index: number) => {
+              ListItem() {
+                Column() {
+                  Row() {
+                    Image(imageUrl(song.cover, 120))
+                      .width(44)
+                      .height(44)
+                      .borderRadius(12)
+                      .objectFit(ImageFit.Cover)
+                      .backgroundColor(AppColors.surfaceAlt)
+                    Column() {
+                      Text(song.name)
+                        .fontSize(15)
+                        .fontWeight(index === this.queueIndex ? FontWeight.Bold : FontWeight.Normal)
+                        .fontColor(index === this.queueIndex ? AppColors.primary : AppColors.text)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      Text(song.artist)
+                        .fontSize(12)
+                        .fontColor(AppColors.textSecondary)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .margin({ top: 3 })
+                    }
+                    .layoutWeight(1)
+                    .margin({ left: 12 })
+                    .alignItems(HorizontalAlign.Start)
+                    if (index === this.queueIndex) {
+                      Image($r('app.media.ic_graphic_eq'))
+                        .width(20)
+                        .height(20)
+                        .fillColor(AppColors.primary)
+                    }
+                  }
+                  .width('100%')
+                  .padding({ top: 8, bottom: 8 })
+                  .alignItems(VerticalAlign.Center)
+                  .onClick(() => {
+                    this.showQueue = false;
+                    PlayerController.get().playAt(index);
+                  })
+                  if (index < this.queue.length - 1) {
+                    Divider()
+                      .strokeWidth(0.5)
+                      .color(AppColors.divider)
+                      .margin({ left: 56 })
+                  }
+                }
+                .width('100%')
+              }
+            }, (song: Song, index: number): string => song.id + '-' + index.toString())
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+        }
+      }
+      .width('100%')
+      .height('62%')
+      .backgroundColor(AppColors.surface)
+      .borderRadius({ topLeft: 28, topRight: 28 })
+      .padding({ left: 20, right: 20, top: 6, bottom: 10 })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.End)
+    .backgroundColor(AppColors.overlay)
+  }
+
+  build() {
+    Stack() {
+      if (this.currentSong !== null) {
+        Image(this.songCover())
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Cover)
+          .blur(55)
+          .opacity(0.5)
+          .scale({ x: 1.25, y: 1.25 })
+      }
+
+      Column() {
+        this.TopBar()
 
         if (this.currentSong === null) {
           Column() {
-            Text('♪')
-              .fontSize(60)
-              .fontColor('#E9C9D4')
+            Image($r('app.media.ic_music_note'))
+              .width(58)
+              .height(58)
+              .fillColor(AppColors.textMuted)
             Text('还没有正在播放的歌曲')
               .fontSize(15)
-              .fontColor('#9A8C91')
+              .fontColor(AppColors.textSecondary)
               .margin({ top: 16 })
           }
           .width('100%')
@@ -194,54 +401,16 @@ export struct PlayerPage {
         } else {
           Column() {
             if (this.showLyrics) {
-              if (this.lyrics.length === 0) {
-                Column() {
-                  Text('暂无歌词')
-                    .fontSize(14)
-                    .fontColor('#B5A6AC')
-                }
-                .width('100%')
-                .height(300)
-                .justifyContent(FlexAlign.Center)
-              } else {
-                List({ scroller: this.scroller }) {
-                  ForEach(this.lyrics, (line: LyricLine, index: number) => {
-                    ListItem() {
-                      Column() {
-                        Text(line.text)
-                          .fontSize(index === this.lyricIndex ? 17 : 14)
-                          .fontWeight(index === this.lyricIndex ? FontWeight.Bold : FontWeight.Normal)
-                          .fontColor(index === this.lyricIndex ? '#2B2226' : '#8E7F85')
-                          .textAlign(TextAlign.Center)
-                          .width('100%')
-                        if (line.translation.length > 0) {
-                          Text(line.translation)
-                            .fontSize(12)
-                            .fontColor(index === this.lyricIndex ? '#B07A8A' : '#B5A6AC')
-                            .textAlign(TextAlign.Center)
-                            .width('100%')
-                            .margin({ top: 4 })
-                        }
-                      }
-                      .width('100%')
-                      .padding({ top: 10, bottom: 10, left: 8, right: 8 })
-                    }
-                  }, (line: LyricLine, index: number): string => index.toString() + '-' + line.timeMs.toString())
-                }
-                .width('100%')
-                .height(300)
-                .scrollBar(BarState.Off)
-                .edgeEffect(EdgeEffect.Spring)
-              }
+              this.LyricsPanel()
             } else {
               Column() {
                 Image(this.songCover())
                   .width(280)
                   .height(280)
-                  .borderRadius(24)
+                  .borderRadius(30)
                   .objectFit(ImageFit.Cover)
-                  .backgroundColor('#F4E7ED')
-                  .shadow({ radius: 28, color: '#33E4557A', offsetX: 0, offsetY: 12 })
+                  .backgroundColor(AppColors.surfaceAlt)
+                  .shadow({ radius: 30, color: '#26000000', offsetX: 0, offsetY: 14 })
               }
               .width('100%')
               .height(300)
@@ -251,40 +420,48 @@ export struct PlayerPage {
             Text(this.songName())
               .fontSize(22)
               .fontWeight(FontWeight.Bold)
-              .fontColor('#2B2226')
+              .fontColor(AppColors.text)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .margin({ top: 18 })
               .width('100%')
               .textAlign(TextAlign.Center)
-            Row() {
-              Text(this.songArtist())
-                .fontSize(13)
-                .fontColor('#9A8C91')
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .layoutWeight(1)
-              Text(this.showLyrics ? '封面' : '歌词')
-                .fontSize(12)
-                .fontColor('#E4557A')
-                .padding({ left: 12, right: 4, top: 4, bottom: 4 })
-                .onClick(() => {
-                  this.toggleLyrics();
-                })
-            }
-            .width('100%')
-            .margin({ top: 6 })
-
+            Text(this.songArtist())
+              .fontSize(13)
+              .fontColor(AppColors.textSecondary)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .margin({ top: 6 })
+              .width('100%')
+              .textAlign(TextAlign.Center)
             if (!this.showLyrics) {
               Text(this.currentLyricText().length > 0 ? this.currentLyricText() : ' ')
                 .fontSize(13)
-                .fontColor('#B08B99')
+                .fontColor(AppColors.primary)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .width('100%')
                 .textAlign(TextAlign.Center)
                 .margin({ top: 10 })
             }
+            Row() {
+              Image(this.lyricButtonIcon())
+                .width(16)
+                .height(16)
+                .fillColor(AppColors.primary)
+              Text(this.lyricButtonText())
+                .fontSize(13)
+                .fontColor(AppColors.primary)
+                .margin({ left: 5 })
+            }
+            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+            .backgroundColor('#CCFFFFFF')
+            .borderRadius(18)
+            .margin({ top: 10 })
+            .alignItems(VerticalAlign.Center)
+            .onClick(() => {
+              this.toggleLyrics();
+            })
 
             Blank()
 
@@ -296,9 +473,13 @@ export struct PlayerPage {
               style: SliderStyle.OutSet
             })
               .width('100%')
-              .blockColor('#E4557A')
-              .trackColor('#F1DCE4')
-              .selectedColor('#E4557A')
+              .selectedColor(AppColors.primary)
+              .trackColor('#DDE2EA')
+              .blockColor('#FFFFFF')
+              .blockBorderColor(AppColors.primary)
+              .blockBorderWidth(2)
+              .blockSize({ width: 16, height: 16 })
+              .trackThickness(4)
               .onChange((value: number, mode: SliderChangeMode) => {
                 if (mode === SliderChangeMode.Begin) {
                   this.dragValue = value;
@@ -314,72 +495,89 @@ export struct PlayerPage {
             Row() {
               Text(formatDuration(this.dragging ? this.dragValue : this.positionMs))
                 .fontSize(11)
-                .fontColor('#B5A6AC')
+                .fontColor(AppColors.textSecondary)
               Blank()
               Text(formatDuration(this.durationMs))
                 .fontSize(11)
-                .fontColor('#B5A6AC')
+                .fontColor(AppColors.textSecondary)
             }
             .width('100%')
             .margin({ top: 2 })
 
             Row() {
-              Text(this.modeText())
-                .fontSize(12)
-                .fontColor('#9A8C91')
-                .width(52)
-                .textAlign(TextAlign.Center)
-                .onClick(() => {
-                  PlayerController.get().cycleMode();
-                })
-              Text('⏮')
-                .fontSize(32)
-                .fontColor('#4A3C42')
-                .padding({ left: 8, right: 8 })
-                .onClick(() => {
-                  PlayerController.get().prev();
-                })
-              Blank()
+              CircleIconButton({
+                icon: this.modeIcon(),
+                iconColor: AppColors.textSecondary,
+                bgColor: '#CCFFFFFF',
+                buttonSize: 42,
+                iconSize: 22,
+                onTap: () => {
+                  this.cycleMode();
+                }
+              })
+              Row() {
+                Image($r('app.media.ic_skip_previous'))
+                  .width(34)
+                  .height(34)
+                  .fillColor(AppColors.text)
+              }
+              .width(56)
+              .height(56)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                PlayerController.get().prev();
+              })
               Button() {
                 if (this.loadingSong) {
                   LoadingProgress()
                     .width(28)
                     .height(28)
-                    .color(Color.White)
+                    .color('#FFFFFF')
                 } else {
-                  Text(this.isPlaying ? '❚❚' : '▶')
-                    .fontSize(24)
-                    .fontColor(Color.White)
+                  Image(this.isPlaying ? $r('app.media.ic_pause') : $r('app.media.ic_play_arrow'))
+                    .width(32)
+                    .height(32)
+                    .fillColor('#FFFFFF')
                 }
               }
-              .width(68)
-              .height(68)
-              .borderRadius(34)
-              .backgroundColor('#E4557A')
+              .type(ButtonType.Circle)
+              .width(72)
+              .height(72)
+              .padding(0)
+              .backgroundColor(AppColors.primary)
+              .shadow({ radius: 24, color: '#40FF3B5C', offsetX: 0, offsetY: 10 })
               .onClick(() => {
                 PlayerController.get().toggle();
               })
-              Blank()
-              Text('⏭')
-                .fontSize(32)
-                .fontColor('#4A3C42')
-                .padding({ left: 8, right: 8 })
-                .onClick(() => {
-                  PlayerController.get().next(false);
-                })
-              Text('☰')
-                .fontSize(22)
-                .fontColor('#9A8C91')
-                .width(52)
-                .textAlign(TextAlign.Center)
-                .onClick(() => {
+              Row() {
+                Image($r('app.media.ic_skip_next'))
+                  .width(34)
+                  .height(34)
+                  .fillColor(AppColors.text)
+              }
+              .width(56)
+              .height(56)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                PlayerController.get().next(false);
+              })
+              CircleIconButton({
+                icon: $r('app.media.ic_queue_music'),
+                iconColor: AppColors.textSecondary,
+                bgColor: '#CCFFFFFF',
+                buttonSize: 42,
+                iconSize: 22,
+                onTap: () => {
                   this.openQueue();
-                })
+                }
+              })
             }
             .width('100%')
-            .height(84)
+            .justifyContent(FlexAlign.SpaceBetween)
             .alignItems(VerticalAlign.Center)
-            .margin({ top: 6 })
+            .margin({ top: 8 })
           }
           .width('100%')
           .layoutWeight(1)
@@ -388,89 +586,16 @@ export struct PlayerPage {
       }
       .width('100%')
       .height('100%')
-      .padding({ left: 20, right: 20, top: 6, bottom: 18 })
-      .backgroundColor('#FFF7FB')
+      .padding({ left: 20, right: 20, top: 4, bottom: 16 })
+      .backgroundColor('#BFF2F3F5')
 
       if (this.showQueue) {
-        Column() {
-          Column() {
-            Row() {
-              Text('播放队列（' + this.queue.length.toString() + '）')
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#2B2226')
-              Blank()
-              Text('✕')
-                .fontSize(18)
-                .fontColor('#9A8C91')
-                .padding(8)
-                .onClick(() => {
-                  this.showQueue = false;
-                })
-            }
-            .width('100%')
-            .height(48)
-            .alignItems(VerticalAlign.Center)
-
-            if (this.queue.length === 0) {
-              Text('队列为空')
-                .fontSize(14)
-                .fontColor('#9A8C91')
-                .margin({ top: 30 })
-            } else {
-              List() {
-                ForEach(this.queue, (song: Song, index: number) => {
-                  ListItem() {
-                    Row() {
-                      Text(index === this.queueIndex ? '♪' : (index + 1).toString())
-                        .fontSize(13)
-                        .fontColor(index === this.queueIndex ? '#E4557A' : '#B5A6AC')
-                        .width(30)
-                        .textAlign(TextAlign.Center)
-                      Column() {
-                        Text(song.name)
-                          .fontSize(14)
-                          .fontColor(index === this.queueIndex ? '#E4557A' : '#2B2226')
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        Text(song.artist)
-                          .fontSize(11)
-                          .fontColor('#9A8C91')
-                          .maxLines(1)
-                          .margin({ top: 3 })
-                      }
-                      .layoutWeight(1)
-                      .margin({ left: 8 })
-                      .alignItems(HorizontalAlign.Start)
-                    }
-                    .width('100%')
-                    .padding({ top: 10, bottom: 10 })
-                    .onClick(() => {
-                      this.showQueue = false;
-                      PlayerController.get().playAt(index);
-                    })
-                  }
-                }, (song: Song, index: number): string => song.id + '-' + index.toString())
-              }
-              .width('100%')
-              .layoutWeight(1)
-              .scrollBar(BarState.Off)
-            }
-          }
-          .width('100%')
-          .height('65%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius({ topLeft: 22, topRight: 22 })
-          .padding({ left: 16, right: 16, top: 6 })
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.End)
-        .backgroundColor('#33000000')
+        this.QueuePanel()
       }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#FFF7FB')
+    .backgroundColor(AppColors.bg)
   }
 }
+

@@ -110,6 +110,10 @@ export class PlayerController {
     if (this.backgroundStarted || this.context === null) {
       return;
     }
+    const enabled: boolean = AppStorage.get<boolean>('backgroundPlay') ?? true;
+    if (!enabled) {
+      return;
+    }
     try {
       const info: wantAgent.WantAgentInfo = {
         wants: [
@@ -448,6 +452,21 @@ export class PlayerController {
   cycleMode(): void {
     const mode: number = AppStorage.get<number>('playMode') ?? 0;
     AppStorage.setOrCreate<number>('playMode', (mode + 1) % 3);
+  }
+
+  setMode(mode: number): void {
+    AppStorage.setOrCreate<number>('playMode', mode);
+  }
+
+  updateBackgroundSetting(): void {
+    const enabled: boolean = AppStorage.get<boolean>('backgroundPlay') ?? true;
+    if (enabled) {
+      if (this.player !== null && this.player.state === 'playing') {
+        this.startBackground();
+      }
+    } else {
+      this.stopBackground();
+    }
   }
 
   release(): void {
