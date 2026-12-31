@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 import { AppStore } from '../store/AppStore';
+import { applyThemeMode, nextThemeMode, themeModeLabel } from '../util/Appearance';
 import { PlayerController } from '../player/PlayerController';
 import { Song } from '../model/Models';
 import { imageUrl } from '../util/Format';
@@ -24,6 +25,7 @@ import {
   F_TITLE
 } from '../theme/Theme';
 import {
+  I_BRUSH,
   I_CHEVRON_RIGHT,
   I_EXTERNAL,
   I_INFO,
@@ -38,11 +40,22 @@ import { IconGlyph } from '../components/IconGlyph';
 export struct SettingsPage {
   onOpenAccount: () => void = () => {};
   @StorageLink('quality') quality: string = 'exhigh';
+  @StorageLink('themeMode') themeMode: string = 'system';
   @StorageLink('backgroundPlay') backgroundPlay: boolean = true;
   @StorageLink('cookie') cookie: string = '';
   @StorageLink('nickname') nickname: string = '';
   @StorageLink('avatar') avatar: string = '';
   @StorageLink('favorites') favorites: Song[] = [];
+
+  private cycleTheme(): void {
+    const next: string = nextThemeMode(this.themeMode);
+    AppStore.setThemeMode(next).then(() => {
+      applyThemeMode(getContext(this) as common.UIAbilityContext, next);
+      promptAction.showToast({ message: '主题：' + themeModeLabel(next) });
+    }).catch((err: Error) => {
+      console.error('Failed to save theme: ' + err.message);
+    });
+  }
 
   private cycleQuality(): void {
     const next: string = AppStore.nextQuality();
@@ -191,6 +204,30 @@ export struct SettingsPage {
           this.SectionLabel('通用')
 
           Column() {
+            Row({ space: 12 }) {
+              this.IconBadge(I_BRUSH, C_ICON_PURPLE)
+              Text('主题')
+                .fontSize(16)
+                .fontColor(C_TEXT)
+              Blank()
+              Text(themeModeLabel(this.themeMode))
+                .fontSize(13)
+                .fontColor(C_TEXT_SUB)
+              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
+            }
+            .width('100%')
+            .height(58)
+            .padding({ left: 14, right: 12 })
+            .alignItems(VerticalAlign.Center)
+            .onClick(() => {
+              this.cycleTheme();
+            })
+
+            Divider()
+              .strokeWidth(0.6)
+              .color(C_DIVIDER)
+              .margin({ left: 60, right: 14 })
+
             Row({ space: 12 }) {
               this.IconBadge(I_VOLUME, C_ICON_BLUE)
               Text('播放音质')

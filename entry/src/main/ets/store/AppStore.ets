@@ -11,6 +11,7 @@ const KEY_RECENT: string = 'recentSongs';
 const KEY_SOURCE_COOKIES: string = 'sourceCookies';
 const KEY_SOURCE_QUALITY: string = 'sourceQualities';
 const KEY_SEARCH_HISTORY: string = 'searchHistory';
+const KEY_THEME_MODE: string = 'themeMode';
 
 export class AppStore {
   private static pref: preferences.Preferences | null = null;
@@ -23,12 +24,14 @@ export class AppStore {
   private static sourceCookies: Record<string, string> = {};
   private static sourceQualities: Record<string, string> = {};
   private static searchHistory: string[] = [];
+  private static themeMode: string = 'system';
 
   static setDefaults(): void {
     AppStorage.setOrCreate<string>('cookie', '');
     AppStorage.setOrCreate<Song[]>('favorites', []);
     AppStorage.setOrCreate<Song[]>('recentSongs', []);
     AppStorage.setOrCreate<number>('searchHistoryVersion', 0);
+    AppStorage.setOrCreate<string>('themeMode', 'system');
     AppStorage.setOrCreate<string>('nickname', '');
     AppStorage.setOrCreate<string>('avatar', '');
     AppStorage.setOrCreate<string>('userId', '');
@@ -107,6 +110,9 @@ export class AppStore {
           console.error('Failed to restore source qualities: ' + JSON.stringify(err));
         }
       }
+      const themeMode: string = await pref.get(KEY_THEME_MODE, 'system') as string;
+      AppStore.themeMode = themeMode.length > 0 ? themeMode : 'system';
+      AppStorage.setOrCreate<string>('themeMode', AppStore.themeMode);
       const historyJson: string = await pref.get(KEY_SEARCH_HISTORY, '') as string;
       if (historyJson.length > 0) {
         try {
@@ -274,6 +280,16 @@ export class AppStore {
   static async setSourceQuality(source: string, quality: string): Promise<void> {
     AppStore.sourceQualities[source] = quality;
     await AppStore.persist(KEY_SOURCE_QUALITY, JSON.stringify(AppStore.sourceQualities));
+  }
+
+  static getThemeMode(): string {
+    return AppStore.themeMode;
+  }
+
+  static async setThemeMode(mode: string): Promise<void> {
+    AppStore.themeMode = mode;
+    AppStorage.setOrCreate<string>('themeMode', mode);
+    await AppStore.persist(KEY_THEME_MODE, mode);
   }
 
   static getSearchHistory(): string[] {

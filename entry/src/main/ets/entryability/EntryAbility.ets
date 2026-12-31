@@ -4,6 +4,7 @@ import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
+import { applyThemeMode } from '../util/Appearance';
 
 const TAG: string = 'NekoMusicA';
 
@@ -13,7 +14,9 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(0x0000, TAG, 'Ability onCreate');
     AppStore.setDefaults();
-    AppStore.init(this.context).catch((err: Error) => {
+    AppStore.init(this.context).then(() => {
+      applyThemeMode(this.context, AppStore.getThemeMode());
+    }).catch((err: Error) => {
       hilog.error(0x0000, TAG, 'Failed to initialize store: %{public}s', err.message);
     });
     PlayerController.get().init(this.context);
