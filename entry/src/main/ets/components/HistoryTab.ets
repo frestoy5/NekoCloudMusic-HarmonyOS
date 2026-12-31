@@ -20,6 +20,7 @@ import { I_ERROR, I_HEART, I_HISTORY, I_PERSON, I_PLAY } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
 import { PlaylistCard } from './PlaylistCard';
 import { SongRow } from './SongRow';
+import { SearchTopBar } from './SearchTopBar';
 
 const HISTORY_TABS: string[] = ['最近播放', '收藏', '网易云'];
 
@@ -37,6 +38,7 @@ export struct HistoryTab {
   @State userError: string = '';
   onOpenPlaylist: (playlist: Playlist) => void = (playlist: Playlist) => {};
   onShowCookie: () => void = () => {};
+  onSearch: (keyword: string) => void = (keyword: string) => {};
 
   aboutToAppear(): void {
     if (this.cookie.length > 0) {
@@ -103,7 +105,7 @@ export struct HistoryTab {
         .fontColor(C_TEXT_SUB)
       Blank()
       Row() {
-        IconGlyph({ symbol: I_PLAY, iconSize: 14, color: '#FFFFFF' })
+        IconGlyph({ symbol: I_PLAY, iconSize: 14, color: C_ON_ACCENT })
       }
       .width(30)
       .height(30)
@@ -257,7 +259,16 @@ export struct HistoryTab {
   }
 
   build() {
-    Scroll() {
+    Column() {
+      SearchTopBar({
+        onOpenSearch: (): void => {
+          this.onSearch('');
+        },
+        onRefresh: (): void => {
+          this.loadUser();
+        }
+      })
+      Scroll() {
       Column() {
         Column() {
           Row() {
@@ -334,8 +345,11 @@ export struct HistoryTab {
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .height('100%')
+    .layoutWeight(1)
     .scrollBar(BarState.Off)
     .edgeEffect(EdgeEffect.Spring)
   }
+  .width('100%')
+  .height('100%')
+}
 }

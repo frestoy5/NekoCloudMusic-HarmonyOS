@@ -15,6 +15,7 @@ import { IconGlyph } from './IconGlyph';
 import { SectionHeader } from './SectionHeader';
 import { SongCard } from './SongCard';
 import { PlaylistCard } from './PlaylistCard';
+import { SearchTopBar } from './SearchTopBar';
 
 /** 首页：Android 版的分区顺序（每日推荐 / 直播暂未接入），视觉照 lxmusic。 */
 @Component
@@ -133,13 +134,22 @@ export struct HomeTab {
         })
     }
     .width('100%')
-    .height('100%')
+    .layoutWeight(1)
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
   }
 
   build() {
-    if (this.loading) {
+    Column() {
+      SearchTopBar({
+        onOpenSearch: (): void => {
+          this.onSearch('');
+        },
+        onRefresh: (): void => {
+          this.load();
+        }
+      })
+      if (this.loading) {
       Column({ space: 12 }) {
         LoadingProgress()
           .width(34)
@@ -150,7 +160,7 @@ export struct HomeTab {
           .fontColor(C_TEXT_SUB)
       }
       .width('100%')
-      .height('100%')
+      .layoutWeight(1)
       .justifyContent(FlexAlign.Center)
     } else if (this.isEmpty()) {
       this.EmptyOrError()
@@ -275,9 +285,12 @@ export struct HomeTab {
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
-      .height('100%')
+      .layoutWeight(1)
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
     }
+    }
+    .width('100%')
+    .height('100%')
   }
 }

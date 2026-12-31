@@ -152,10 +152,10 @@ export struct PlaylistPage {
       Row() {
         Button() {
           Row() {
-            IconGlyph({ symbol: I_PLAY, iconSize: 16, color: '#FFFFFF' })
+            IconGlyph({ symbol: I_PLAY, iconSize: 16, color: C_ON_ACCENT })
             Text('播放全部')
               .fontSize(14)
-              .fontColor('#FFFFFF')
+              .fontColor(C_ON_ACCENT)
               .fontWeight(FontWeight.Medium)
               .margin({ left: 6 })
           }

@@ -39,7 +39,7 @@ export class PlayerController {
     this.sessionInitializing = true;
     try {
       const session: avSession.AVSession =
-        await avSession.createAVSession(this.context, 'YuefanBox', 'audio');
+        await avSession.createAVSession(this.context, 'NekoMusicA', 'audio');
       session.on('play', () => {
         this.resume();
       });

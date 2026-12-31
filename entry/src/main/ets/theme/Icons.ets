@@ -51,3 +51,6 @@ export const I_DISC: Resource = $r('sys.symbol.record_circle');
 
 export const I_EXTERNAL: Resource = $r('sys.symbol.arrowshape_turn_up_right');
 export const I_PLAY_CIRCLE: Resource = $r('sys.symbol.play_circle_fill');
+
+export const I_LIBRARY: Resource = $r('sys.symbol.music_note_list');
+export const I_LIBRARY_FILL: Resource = $r('sys.symbol.music_note_list_fill');

@@ -245,7 +245,7 @@ export struct SearchPage {
             } else {
               this.StateBox(I_FIRE, '暂时没有热搜', '', () => {})
             }
-            Row().height(120)
+            Row().height(180)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
@@ -341,7 +341,7 @@ export struct SearchPage {
             }
 
             ListItem() {
-              Row().width('100%').height(120)
+              Row().width('100%').height(180)
             }
           }
           .width('100%')

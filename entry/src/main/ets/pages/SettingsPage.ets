@@ -16,6 +16,7 @@ import {
   C_ICON_GREEN,
   C_ICON_ORANGE,
   C_ICON_PURPLE,
+  C_ON_ACCENT,
   C_RED,
   C_TEXT,
   C_TEXT_SUB,
@@ -24,7 +25,6 @@ import {
 } from '../theme/Theme';
 import {
   I_CHEVRON_RIGHT,
-  I_CLOSE,
   I_EXTERNAL,
   I_INFO,
   I_PERSON,
@@ -32,13 +32,11 @@ import {
   I_TRASH,
   I_VOLUME
 } from '../theme/Icons';
-import { CircleIconButton } from '../components/CircleIconButton';
 import { IconGlyph } from '../components/IconGlyph';
 
 @Component
 export struct SettingsPage {
-  onClose: () => void = () => {};
-  onOpenCookie: () => void = () => {};
+  onOpenAccount: () => void = () => {};
   @StorageLink('quality') quality: string = 'exhigh';
   @StorageLink('backgroundPlay') backgroundPlay: boolean = true;
   @StorageLink('cookie') cookie: string = '';
@@ -126,19 +124,10 @@ export struct SettingsPage {
           .fontSize(F_TITLE)
           .fontWeight(FontWeight.Bold)
           .fontColor(C_TEXT)
-        Blank()
-        CircleIconButton({
-          icon: I_CLOSE,
-          iconSize: 20,
-          buttonSize: 40,
-          onTap: () => {
-            this.onClose();
-          }
-        })
       }
       .width('100%')
-      .height(60)
-      .padding({ left: 18, right: 14 })
+      .height(64)
+      .padding({ left: 20, right: 16 })
       .alignItems(VerticalAlign.Center)
 
       Scroll() {
@@ -180,12 +169,12 @@ export struct SettingsPage {
               Button(this.cookie.length > 0 ? '管理' : '导入')
                 .height(32)
                 .fontSize(13)
-                .fontColor('#FFFFFF')
+                .fontColor(C_ON_ACCENT)
                 .backgroundColor(C_RED)
                 .borderRadius(16)
                 .padding({ left: 14, right: 14 })
                 .onClick(() => {
-                  this.onOpenCookie();
+                  this.onOpenAccount();
                 })
             }
             .width('100%')
@@ -196,7 +185,7 @@ export struct SettingsPage {
           .backgroundColor(C_CARD)
           .borderRadius(16)
           .onClick(() => {
-            this.onOpenCookie();
+            this.onOpenAccount();
           })
 
           this.SectionLabel('通用')
@@ -322,12 +311,14 @@ export struct SettingsPage {
           .backgroundColor(C_CARD)
           .borderRadius(16)
 
-          Text('YuefanBox HarmonyOS · GPL-3.0')
+          Text('NekoMusicA · HarmonyOS · GPL-3.0')
             .fontSize(12)
             .fontColor(C_TEXT_WEAK)
             .width('100%')
             .textAlign(TextAlign.Center)
             .margin({ top: 24, bottom: 30 })
+
+          Row().height(170)
         }
         .width('100%')
         .padding({ left: 16, right: 16 })

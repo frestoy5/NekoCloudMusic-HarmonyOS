@@ -327,7 +327,7 @@ export struct AccountPage {
             }, (song: Song, index: number): string => song.id + '-' + index.toString())
           }
 
-          Text('YuefanBox HarmonyOS · ' + AppInfo.version)
+          Text('NekoMusicA · HarmonyOS ' + AppInfo.version)
             .fontSize(12)
             .fontColor(C_TEXT_WEAK)
             .width('100%')

@@ -5,7 +5,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 
-const TAG: string = 'YuefanBox';
+const TAG: string = 'NekoMusicA';
 
 export default class EntryAbility extends UIAbility {
   private mainWindow: window.Window | null = null;

@@ -1,4 +1,4 @@
-import { C_RED, C_TEXT, F_SECTION } from '../theme/Theme';
+import { C_ON_ACCENT, C_RED, C_TEXT, F_SECTION } from '../theme/Theme';
 import { I_PLAY, I_REFRESH } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
 
@@ -21,7 +21,7 @@ export struct SectionHeader {
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (this.showPlay) {
         Row() {
-          IconGlyph({ symbol: I_PLAY, iconSize: 14, color: '#FFFFFF' })
+          IconGlyph({ symbol: I_PLAY, iconSize: 14, color: C_ON_ACCENT })
         }
         .width(28)
         .height(28)
