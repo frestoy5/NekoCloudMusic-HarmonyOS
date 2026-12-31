@@ -32,6 +32,7 @@ import { PlaylistPage } from './PlaylistPage';
 import { PlayerPage } from './PlayerPage';
 import { CookiePage } from './CookiePage';
 import { WebLoginPage } from './WebLoginPage';
+import { contentWidth } from '../ui/Layout';
 
 @Entry
 @Component
@@ -200,9 +201,10 @@ struct Index {
           })
         }
         }
-        .width('100%')
+        .width(contentWidth())
         .height('100%')
         .transition(tabAppear())
+        .alignItems(HorizontalAlign.Center)
       }
       .width('100%')
       .height('100%')
