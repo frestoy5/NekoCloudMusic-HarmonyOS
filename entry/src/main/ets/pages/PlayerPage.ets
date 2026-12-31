@@ -1,5 +1,5 @@
 import { LyricLine, Song } from '../model/Models';
-import { NeteaseApi } from '../net/NeteaseApi';
+import { MusicApi } from '../net/MusicApi';
 import { PlayerController } from '../player/PlayerController';
 import { AppStore } from '../store/AppStore';
 import { formatDuration, imageUrl } from '../util/Format';
@@ -100,8 +100,8 @@ export struct PlayerPage {
     if (this.currentSong === null) {
       return;
     }
-    const songId: string = this.currentSong.id;
-    NeteaseApi.lyric(songId).then((lines: LyricLine[]) => {
+    const song: Song = this.currentSong;
+    MusicApi.lyric(song).then((lines: LyricLine[]) => {
       if (token !== this.lyricToken) {
         return;
       }

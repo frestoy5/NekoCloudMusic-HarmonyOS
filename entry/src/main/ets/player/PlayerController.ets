@@ -5,7 +5,7 @@ import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { promptAction } from '@kit.ArkUI';
 import { Song } from '../model/Models';
-import { NeteaseApi } from '../net/NeteaseApi';
+import { MusicApi } from '../net/MusicApi';
 import { AppStore } from '../store/AppStore';
 
 export class PlayerController {
@@ -207,7 +207,7 @@ export class PlayerController {
   }
 
   private async loadUrlAndPlay(song: Song, token: number): Promise<void> {
-    const result = await NeteaseApi.songUrl(song.id);
+    const result = await MusicApi.resolveSong(song);
     if (token !== this.loadToken) {
       return;
     }

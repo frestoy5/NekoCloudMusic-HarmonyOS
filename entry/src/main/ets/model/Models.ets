@@ -9,6 +9,16 @@ export interface Song {
   durationMs: number;
   vip: boolean;
   source: string;
+  /** 该源取链用的附加参数：酷狗=FileHash，B 站=bvid。 */
+  playId?: string;
+  playSubId?: string;
+  artistIds?: string[];
+  isCloudDrive?: boolean;
+  videoAid?: number;
+  playCount?: number;
+  publishedText?: string;
+  sourceSongId?: string;
+  customSourceId?: string;
 }
 
 export function emptySong(): Song {
@@ -26,6 +36,12 @@ export function emptySong(): Song {
   };
 }
 
+/** 跨源唯一的稳定键（队列去重、收藏、列表 key 都用它）。 */
+export function songKey(song: Song): string {
+  const source: string = song.source !== undefined && song.source.length > 0 ? song.source : 'netease';
+  return source + ':' + song.id;
+}
+
 export interface Playlist {
   id: string;
   name: string;
@@ -35,6 +51,7 @@ export interface Playlist {
   playCount: number;
   songCount: number;
   special: boolean;
+  source?: string;
 }
 
 export function emptyPlaylist(): Playlist {
@@ -46,8 +63,14 @@ export function emptyPlaylist(): Playlist {
     author: '',
     playCount: 0,
     songCount: 0,
-    special: false
+    special: false,
+    source: 'netease'
   };
+}
+
+export function playlistKey(playlist: Playlist): string {
+  const source: string = playlist.source !== undefined && playlist.source.length > 0 ? playlist.source : 'netease';
+  return source + ':' + playlist.id;
 }
 
 export interface PlaylistWithSongs {
@@ -64,6 +87,7 @@ export interface LyricLine {
 export interface ResolveResult {
   url: string;
   error: string;
+  source?: string;
 }
 
 export interface SearchPage {

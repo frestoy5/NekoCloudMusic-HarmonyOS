@@ -1,6 +1,6 @@
 import { Song, emptySong } from '../model/Models';
 import { imageUrl } from '../util/Format';
-import { C_DIVIDER, C_FILL_SOFT, C_RED, C_TEXT, C_TEXT_WEAK, F_ITEM, F_SUB, R_COVER } from '../theme/Theme';
+import { C_DIVIDER, C_FILL_SOFT, C_RED, C_TEXT, C_TEXT_SUB, C_TEXT_WEAK, F_ITEM, F_SUB, R_COVER } from '../theme/Theme';
 import { I_HEART, I_HEART_FILL } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
 
@@ -11,6 +11,8 @@ export struct SongRow {
   @Prop favorite: boolean = false;
   @Prop showDivider: boolean = true;
   @Prop showFavorite: boolean = true;
+  /** 非空时在歌名后显示平台标签（聚合搜索/跨源列表用）。 */
+  @Prop sourceTag: string = '';
   onTap: (song: Song) => void = (song: Song) => {};
   onFavorite: (song: Song) => void = (song: Song) => {};
 
@@ -24,12 +26,25 @@ export struct SongRow {
           .objectFit(ImageFit.Cover)
           .backgroundColor(C_FILL_SOFT)
         Column({ space: 4 }) {
-          Text(this.song.name)
-            .fontSize(F_ITEM)
-            .fontColor(C_TEXT)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
+          Row({ space: 6 }) {
+            Text(this.song.name)
+              .fontSize(F_ITEM)
+              .fontColor(C_TEXT)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+            if (this.sourceTag.length > 0) {
+              Text(this.sourceTag)
+                .fontSize(10)
+                .fontColor(C_TEXT_SUB)
+                .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                .backgroundColor(C_FILL_SOFT)
+                .borderRadius(6)
+                .flexShrink(0)
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
           Text(this.song.artist)
             .fontSize(F_SUB)
             .fontColor(C_TEXT_WEAK)

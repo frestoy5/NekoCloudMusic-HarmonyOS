@@ -1,6 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { Song } from '../model/Models';
+import { Song, songKey } from '../model/Models';
 
 const PREF_NAME: string = 'yuefanbox';
 const KEY_COOKIE: string = 'cookie';
@@ -8,6 +8,9 @@ const KEY_FAVORITES: string = 'favorites';
 const KEY_QUALITY: string = 'quality';
 const KEY_BACKGROUND_PLAY: string = 'backgroundPlay';
 const KEY_RECENT: string = 'recentSongs';
+const KEY_SOURCE_COOKIES: string = 'sourceCookies';
+const KEY_SOURCE_QUALITY: string = 'sourceQualities';
+const KEY_SEARCH_HISTORY: string = 'searchHistory';
 
 export class AppStore {
   private static pref: preferences.Preferences | null = null;
@@ -17,11 +20,15 @@ export class AppStore {
   private static quality: string = 'exhigh';
   private static backgroundPlay: boolean = true;
   private static recentSongs: Song[] = [];
+  private static sourceCookies: Record<string, string> = {};
+  private static sourceQualities: Record<string, string> = {};
+  private static searchHistory: string[] = [];
 
   static setDefaults(): void {
     AppStorage.setOrCreate<string>('cookie', '');
     AppStorage.setOrCreate<Song[]>('favorites', []);
     AppStorage.setOrCreate<Song[]>('recentSongs', []);
+    AppStorage.setOrCreate<number>('searchHistoryVersion', 0);
     AppStorage.setOrCreate<string>('nickname', '');
     AppStorage.setOrCreate<string>('avatar', '');
     AppStorage.setOrCreate<string>('userId', '');
@@ -84,6 +91,30 @@ export class AppStore {
           console.error('Failed to restore recent songs: ' + JSON.stringify(err));
         }
       }
+      const cookiesJson: string = await pref.get(KEY_SOURCE_COOKIES, '') as string;
+      if (cookiesJson.length > 0) {
+        try {
+          AppStore.sourceCookies = JSON.parse(cookiesJson) as Record<string, string>;
+        } catch (err) {
+          console.error('Failed to restore source cookies: ' + JSON.stringify(err));
+        }
+      }
+      const qualityJson: string = await pref.get(KEY_SOURCE_QUALITY, '') as string;
+      if (qualityJson.length > 0) {
+        try {
+          AppStore.sourceQualities = JSON.parse(qualityJson) as Record<string, string>;
+        } catch (err) {
+          console.error('Failed to restore source qualities: ' + JSON.stringify(err));
+        }
+      }
+      const historyJson: string = await pref.get(KEY_SEARCH_HISTORY, '') as string;
+      if (historyJson.length > 0) {
+        try {
+          AppStore.searchHistory = JSON.parse(historyJson) as string[];
+        } catch (err) {
+          console.error('Failed to restore search history: ' + JSON.stringify(err));
+        }
+      }
     } catch (err) {
       console.error('Failed to load preferences: ' + JSON.stringify(err));
     }
@@ -122,11 +153,17 @@ export class AppStore {
     return AppStore.favorites.some((song: Song): boolean => song.id === songId);
   }
 
+  static isFavoriteSong(song: Song): boolean {
+    const key: string = songKey(song);
+    return AppStore.favorites.some((item: Song): boolean => songKey(item) === key);
+  }
+
   static async toggleFavorite(song: Song): Promise<boolean> {
-    const exists: boolean = AppStore.isFavorite(song.id);
+    const key: string = songKey(song);
+    const exists: boolean = AppStore.favorites.some((item: Song): boolean => songKey(item) === key);
     let next: Song[] = [];
     if (exists) {
-      next = AppStore.favorites.filter((item: Song): boolean => item.id !== song.id);
+      next = AppStore.favorites.filter((item: Song): boolean => songKey(item) !== key);
     } else {
       next = [song].concat(AppStore.favorites);
     }
@@ -188,12 +225,87 @@ export class AppStore {
     await AppStore.persist(KEY_FAVORITES, '[]');
   }
 
+  /** 各数据源的登录 Cookie（网易云单独走 [getCookie]）。 */
+  static getSourceCookie(source: string): string {
+    if (source === 'netease') {
+      return AppStore.cookie;
+    }
+    const value: string | undefined = AppStore.sourceCookies[source];
+    return value !== undefined ? value : '';
+  }
+
+  static async setSourceCookie(source: string, cookie: string): Promise<void> {
+    if (source === 'netease') {
+      return AppStore.setCookie(cookie);
+    }
+    const next: Record<string, string> = {};
+    const keys: string[] = Object.keys(AppStore.sourceCookies);
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i] !== source) {
+        next[keys[i]] = AppStore.sourceCookies[keys[i]];
+      }
+    }
+    if (cookie.length > 0) {
+      next[source] = cookie;
+    }
+    AppStore.sourceCookies = next;
+    await AppStore.persist(KEY_SOURCE_COOKIES, JSON.stringify(next));
+  }
+
+  static isSourceLoggedIn(source: string): boolean {
+    return AppStore.getSourceCookie(source).length > 0;
+  }
+
+  /** 各源音质档位：standard/higher/exhigh/lossless/hires（未单独设置时跟随全局）。 */
+  static getSourceQuality(source: string): string {
+    const value: string | undefined = AppStore.sourceQualities[source];
+    if (value !== undefined && value.length > 0) {
+      return value;
+    }
+    if (AppStore.quality === 'standard') {
+      return '128';
+    }
+    if (AppStore.quality === 'higher') {
+      return '320';
+    }
+    return 'lossless';
+  }
+
+  static async setSourceQuality(source: string, quality: string): Promise<void> {
+    AppStore.sourceQualities[source] = quality;
+    await AppStore.persist(KEY_SOURCE_QUALITY, JSON.stringify(AppStore.sourceQualities));
+  }
+
+  static getSearchHistory(): string[] {
+    return AppStore.searchHistory.slice();
+  }
+
+  static async addSearchHistory(keyword: string): Promise<void> {
+    const word: string = keyword.trim();
+    if (word.length === 0) {
+      return;
+    }
+    const next: string[] = [word].concat(
+      AppStore.searchHistory.filter((item: string): boolean => item !== word)
+    ).slice(0, 30);
+    AppStore.searchHistory = next;
+    AppStorage.setOrCreate<number>('searchHistoryVersion', Date.now());
+    await AppStore.persist(KEY_SEARCH_HISTORY, JSON.stringify(next));
+  }
+
+  static async clearSearchHistory(): Promise<void> {
+    AppStore.searchHistory = [];
+    AppStorage.setOrCreate<number>('searchHistoryVersion', Date.now());
+    await AppStore.persist(KEY_SEARCH_HISTORY, '[]');
+  }
+
   static async recordRecent(song: Song): Promise<void> {
     if (song.id.length === 0) {
       return;
     }
+    const key: string = songKey(song);
     const next: Song[] = [song].concat(
-      AppStore.recentSongs.filter((item: Song): boolean => item.id !== song.id)
+      AppStore.recentSongs.filter((item: Song): boolean => songKey(item) !== key)
     ).slice(0, 100);
     AppStore.recentSongs = next;
     AppStorage.setOrCreate<Song[]>('recentSongs', next);
