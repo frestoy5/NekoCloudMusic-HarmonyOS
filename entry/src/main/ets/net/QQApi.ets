@@ -205,6 +205,40 @@ interface QQLyricData {
   trans?: string;
 }
 
+interface QQDissItem {
+  tid?: string | number;
+  diss_name?: string;
+  diss_cover?: string;
+  dirid?: number;
+  listen_num?: number;
+  listennum?: number;
+  song_cnt?: number;
+}
+
+interface QQCreatedDissData {
+  disslist?: QQDissItem[];
+}
+
+interface QQCreatedDiss {
+  data?: QQCreatedDissData;
+}
+
+interface QQCollectedDiss {
+  dissid?: string | number;
+  dissname?: string;
+  logo?: string;
+  listennum?: number;
+  songnum?: number;
+}
+
+interface QQCollectedData {
+  cdlist?: QQCollectedDiss[];
+}
+
+interface QQCollectedResponse {
+  data?: QQCollectedData;
+}
+
 interface QQLyricEnvelope {
   data?: QQLyricData;
 }
@@ -545,6 +579,92 @@ export class QQApi {
     } catch (err) {
       return [];
     }
+  }
+
+  /** 当前登录 QQ 账号创建 / 收藏的歌单。 */
+  static async userPlaylists(): Promise<Playlist[]> {
+    const raw: string = cookie();
+    const uid: string = uin(raw);
+    if (uid === '0') {
+      return [];
+    }
+    const out: Playlist[] = [];
+    const seen: string[] = [];
+    const author: string = AppStore.getSourceCookie(SOURCE_QQ).length > 0 ? 'QQ 音乐' : 'QQ 音乐';
+    try {
+      const url: string = 'https://c.y.qq.com/rsc/fcgi-bin/fcg_user_created_diss' +
+        '?hostuin=' + uid + '&sin=0&size=200&g_tk=5381&loginUin=' + uid +
+        '&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8' +
+        '&notice=0&platform=yqq.json&needNewCode=0';
+      const text: string = await QQApi.getJson(url);
+      const root: QQCreatedDiss = JSON.parse(text) as QQCreatedDiss;
+      const list: QQDissItem[] = root.data !== undefined && root.data.disslist !== undefined ? root.data.disslist : [];
+      for (let i = 0; i < list.length; i++) {
+        const item: QQDissItem = list[i];
+        const idValue: string | number | undefined = item.tid;
+        if (idValue === undefined) {
+          continue;
+        }
+        const id: string = idValue.toString().trim();
+        if (id.length === 0 || id === '0' || seen.indexOf(id) >= 0) {
+          continue;
+        }
+        seen.push(id);
+        let name: string = decodeHtml(item.diss_name !== undefined ? item.diss_name : '');
+        const dirid: number = item.dirid !== undefined ? item.dirid : 0;
+        if (dirid === 201 && name.length === 0) {
+          name = '我喜欢';
+        }
+        out.push({
+          id: id,
+          name: name,
+          cover: toHttps(item.diss_cover !== undefined ? item.diss_cover : ''),
+          intro: '',
+          author: author,
+          playCount: item.listen_num !== undefined ? item.listen_num :
+            (item.listennum !== undefined ? item.listennum : 0),
+          songCount: item.song_cnt !== undefined ? item.song_cnt : 0,
+          special: false,
+          source: SOURCE_QQ
+        });
+      }
+    } catch (err) {
+      // 收藏歌单继续尝试
+    }
+    try {
+      const url: string = 'https://c.y.qq.com/fav/fcgi-bin/fcg_get_profile_order_asset.fcg' +
+        '?ct=20&cid=205360956&userid=' + uid + '&reqtype=3&sin=0&ein=200' +
+        '&format=json&g_tk=5381&loginUin=' + uid;
+      const text: string = await QQApi.getJson(url);
+      const root: QQCollectedResponse = JSON.parse(text) as QQCollectedResponse;
+      const list: QQCollectedDiss[] = root.data !== undefined && root.data.cdlist !== undefined ? root.data.cdlist : [];
+      for (let i = 0; i < list.length; i++) {
+        const item: QQCollectedDiss = list[i];
+        const idValue: string | number | undefined = item.dissid;
+        if (idValue === undefined) {
+          continue;
+        }
+        const id: string = idValue.toString().trim();
+        if (id.length === 0 || id === '0' || seen.indexOf(id) >= 0) {
+          continue;
+        }
+        seen.push(id);
+        out.push({
+          id: id,
+          name: decodeHtml(item.dissname !== undefined ? item.dissname : ''),
+          cover: toHttps(item.logo !== undefined ? item.logo : ''),
+          intro: '',
+          author: author,
+          playCount: item.listennum !== undefined ? item.listennum : 0,
+          songCount: item.songnum !== undefined ? item.songnum : 0,
+          special: false,
+          source: SOURCE_QQ
+        });
+      }
+    } catch (err) {
+      // 忽略
+    }
+    return out;
   }
 
   static async recommendedPlaylists(limit: number = 10): Promise<Playlist[]> {

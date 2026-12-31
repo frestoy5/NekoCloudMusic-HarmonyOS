@@ -1,5 +1,8 @@
 import { Playlist, Song, UserInfo } from '../model/Models';
 import { NeteaseApi } from '../net/NeteaseApi';
+import { QQApi } from '../net/QQApi';
+import { KuwoApi } from '../net/KuwoApi';
+import { SOURCE_KUWO, SOURCE_NETEASE, SOURCE_QQ, sourceLabel } from '../model/Source';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 import { imageUrl } from '../util/Format';
@@ -22,7 +25,18 @@ import { PlaylistCard } from './PlaylistCard';
 import { SongRow } from './SongRow';
 import { SearchTopBar } from './SearchTopBar';
 
-const HISTORY_TABS: string[] = ['最近播放', '收藏', '网易云'];
+interface LibraryTabDef {
+  id: string;
+  label: string;
+}
+
+const LIBRARY_TABS: LibraryTabDef[] = [
+  { id: 'recent', label: '最近' },
+  { id: 'favorites', label: '本地收藏' },
+  { id: SOURCE_NETEASE, label: '网易云' },
+  { id: SOURCE_QQ, label: 'QQ 音乐' },
+  { id: SOURCE_KUWO, label: '酷我' }
+];
 
 /** 历史页（Android 版的 Library）：最近播放 / 收藏 / 网易云来源。 */
 @Component
@@ -32,12 +46,14 @@ export struct HistoryTab {
   @StorageLink('recentSongs') recentSongs: Song[] = [];
   @StorageLink('nickname') nickname: string = '';
   @StorageLink('avatar') avatar: string = '';
-  @State tab: number = 0;
+  @State tab: string = 'recent';
   @State playlists: Playlist[] = [];
   @State loadingUser: boolean = false;
   @State userError: string = '';
+  @State loadedSource: string = '';
   onOpenPlaylist: (playlist: Playlist) => void = (playlist: Playlist) => {};
   onShowCookie: () => void = () => {};
+  onOpenWebLogin: (source: string) => void = (source: string) => {};
   onSearch: (keyword: string) => void = (keyword: string) => {};
 
   aboutToAppear(): void {
@@ -47,7 +63,65 @@ export struct HistoryTab {
   }
 
   onCookieChanged(): void {
-    this.loadUser();
+    if (this.tab === SOURCE_NETEASE) {
+      this.loadUser();
+    }
+  }
+
+  private switchTab(id: string): void {
+    this.tab = id;
+    if (id === SOURCE_NETEASE || id === SOURCE_QQ || id === SOURCE_KUWO) {
+      this.loadSource(id);
+    }
+  }
+
+  /** 加载某个数据源的账号歌单。 */
+  private async loadSource(source: string): Promise<void> {
+    this.loadedSource = source;
+    this.playlists = [];
+    this.userError = '';
+    this.loadingUser = false;
+    if (source === SOURCE_NETEASE) {
+      return this.loadUser();
+    }
+    if (source === SOURCE_QQ) {
+      if (!QQApi.isLoggedIn()) {
+        return;
+      }
+      this.loadingUser = true;
+      try {
+        this.playlists = await QQApi.userPlaylists();
+      } catch (err) {
+        this.userError = '加载 QQ 音乐歌单失败';
+      }
+      this.loadingUser = false;
+      return;
+    }
+    if (source === SOURCE_KUWO) {
+      if (!KuwoApi.isLoggedIn()) {
+        return;
+      }
+      this.loadingUser = true;
+      try {
+        this.playlists = await KuwoApi.userPlaylists();
+      } catch (err) {
+        this.userError = '加载酷我音乐歌单失败';
+      }
+      this.loadingUser = false;
+    }
+  }
+
+  private sourceLoggedIn(source: string): boolean {
+    if (source === SOURCE_NETEASE) {
+      return this.cookie.length > 0;
+    }
+    if (source === SOURCE_QQ) {
+      return QQApi.isLoggedIn();
+    }
+    if (source === SOURCE_KUWO) {
+      return KuwoApi.isLoggedIn();
+    }
+    return false;
   }
 
   private async loadUser(): Promise<void> {
@@ -141,18 +215,18 @@ export struct HistoryTab {
   }
 
   @Builder
-  NeteaseTab() {
-    if (this.cookie.length === 0) {
+  SourceTab(source: string) {
+    if (!this.sourceLoggedIn(source)) {
       Column({ space: 12 }) {
         IconGlyph({ symbol: I_PERSON, iconSize: 40, color: C_TEXT_WEAK })
-        Text('登录网易云账号')
+        Text('登录' + sourceLabel(source))
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_TEXT)
-        Text('导入 Cookie 后可以查看账号歌单')
+        Text('登录后可以查看账号歌单')
           .fontSize(12)
           .fontColor(C_TEXT_SUB)
-        Button('导入 Cookie')
+        Button('登录')
           .height(38)
           .fontSize(14)
           .fontColor(C_ON_ACCENT)
@@ -161,7 +235,11 @@ export struct HistoryTab {
           .padding({ left: 21, right: 21 })
           .margin({ top: 4 })
           .onClick(() => {
-            this.onShowCookie();
+            if (source === SOURCE_NETEASE) {
+              this.onShowCookie();
+            } else {
+              this.onOpenWebLogin(source);
+            }
           })
       }
       .width('100%')
@@ -195,45 +273,47 @@ export struct HistoryTab {
           .borderRadius(19)
           .padding({ left: 21, right: 21 })
           .onClick(() => {
-            this.loadUser();
+            this.loadSource(source);
           })
       }
       .width('100%')
       .padding({ top: 46, bottom: 46 })
       .alignItems(HorizontalAlign.Center)
     } else if (this.playlists.length === 0) {
-      this.EmptyBox(I_PERSON, '还没有账号歌单', '在网易云里创建或收藏一张歌单，这里就会显示出来')
+      this.EmptyBox(I_PERSON, '还没有账号歌单', '在 ' + sourceLabel(source) + ' 里创建或收藏一张歌单，这里就会显示出来')
     } else {
       Column() {
-        Row({ space: 10 }) {
-          if (this.avatar.length > 0) {
-            Image(imageUrl(this.avatar, 120))
+        if (source === SOURCE_NETEASE) {
+          Row({ space: 10 }) {
+            if (this.avatar.length > 0) {
+              Image(imageUrl(this.avatar, 120))
+                .width(32)
+                .height(32)
+                .borderRadius(16)
+                .objectFit(ImageFit.Cover)
+                .backgroundColor(C_FILL_SOFT)
+            } else {
+              Row() {
+                IconGlyph({ symbol: I_PERSON, iconSize: 18, color: C_RED })
+              }
               .width(32)
               .height(32)
               .borderRadius(16)
-              .objectFit(ImageFit.Cover)
-              .backgroundColor(C_FILL_SOFT)
-          } else {
-            Row() {
-              IconGlyph({ symbol: I_PERSON, iconSize: 18, color: C_RED })
+              .backgroundColor(C_RED_TINT)
+              .justifyContent(FlexAlign.Center)
             }
-            .width(32)
-            .height(32)
-            .borderRadius(16)
-            .backgroundColor(C_RED_TINT)
-            .justifyContent(FlexAlign.Center)
+            Text(this.nickname.length > 0 ? this.nickname : '网易云账号')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(C_TEXT)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
           }
-          Text(this.nickname.length > 0 ? this.nickname : '网易云账号')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(C_TEXT)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: 8 })
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-        .alignItems(VerticalAlign.Center)
 
         Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
           ForEach(this.playlists, (playlist: Playlist) => {
@@ -271,33 +351,31 @@ export struct HistoryTab {
       Scroll() {
       Column() {
         Column() {
-          Row() {
-          ForEach(HISTORY_TABS, (label: string, index: number) => {
-            Text(label)
-              .fontSize(14)
-              .fontWeight(this.tab === index ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.tab === index ? C_ON_ACCENT : C_SEG_UNSELECTED)
-              .textAlign(TextAlign.Center)
-              .layoutWeight(1)
-              .height(34)
-              .borderRadius(17)
-              .backgroundColor(this.tab === index ? C_RED : '#00000000')
-              .onClick(() => {
-                this.tab = index;
-              })
-          }, (label: string, index: number): string => label)
+          Scroll() {
+            Row({ space: 6 }) {
+              ForEach(LIBRARY_TABS, (item: LibraryTabDef) => {
+                Text(item.label)
+                  .fontSize(13)
+                  .fontWeight(this.tab === item.id ? FontWeight.Medium : FontWeight.Normal)
+                  .fontColor(this.tab === item.id ? C_ON_ACCENT : C_SEG_UNSELECTED)
+                  .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+                  .backgroundColor(this.tab === item.id ? C_RED : C_SEG_BG)
+                  .borderRadius(17)
+                  .onClick(() => {
+                    this.switchTab(item.id);
+                  })
+              }, (item: LibraryTabDef): string => item.id)
+            }
+            .padding({ left: 16, right: 16 })
+          }
+          .width('100%')
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .padding({ top: 4, bottom: 4 })
         }
         .width('100%')
-        .padding(3)
-        .backgroundColor(C_SEG_BG)
-        .borderRadius(20)
-        .alignItems(VerticalAlign.Center)
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16 })
-        .margin({ top: 4, bottom: 4 })
 
-        if (this.tab === 0) {
+        if (this.tab === 'recent') {
           if (this.recentSongs.length === 0) {
             this.EmptyBox(I_HISTORY, '还没有播放记录', '播放过的歌曲会出现在这里')
           } else {
@@ -316,7 +394,7 @@ export struct HistoryTab {
               })
             }, (song: Song, index: number): string => song.id + '-' + index.toString())
           }
-        } else if (this.tab === 1) {
+        } else if (this.tab === 'favorites') {
           if (this.favorites.length === 0) {
             this.EmptyBox(I_HEART, '还没有收藏的歌曲', '点歌曲右侧的爱心，收藏会保存在本机')
           } else {
@@ -336,7 +414,7 @@ export struct HistoryTab {
             }, (song: Song, index: number): string => song.id + '-' + index.toString())
           }
         } else {
-          this.NeteaseTab()
+          this.SourceTab(this.tab)
         }
 
         Row().height(180)

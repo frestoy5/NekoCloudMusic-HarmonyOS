@@ -1,4 +1,4 @@
-import { LyricLine, Playlist, ResolveResult, SearchPage, Song } from '../model/Models';
+import { LyricLine, Playlist, PlaylistWithSongs, ResolveResult, SearchPage, Song } from '../model/Models';
 import { NeteaseApi } from './NeteaseApi';
 import { QQApi } from './QQApi';
 import { KuwoApi } from './KuwoApi';
@@ -164,6 +164,31 @@ export class MusicApi {
       // 无歌词
     }
     return [];
+  }
+
+  /** 按数据源加载歌单详情与曲目。 */
+  static async playlistWithSongs(playlist: Playlist): Promise<PlaylistWithSongs> {
+    const source: string = playlist.source !== undefined && playlist.source.length > 0 ? playlist.source : SOURCE_NETEASE;
+    if (source === SOURCE_QQ) {
+      const detail: Playlist | null = await QQApi.playlistDetail(playlist.id);
+      const page: SearchPage = await QQApi.playlistTracks(playlist.id);
+      return { playlist: detail !== null ? detail : playlist, songs: page.songs };
+    }
+    if (source === SOURCE_KUWO) {
+      const detail: Playlist | null = await KuwoApi.playlistDetail(playlist.id);
+      let songs: Song[] = [];
+      let page: number = 1;
+      while (page <= 5) {
+        const result: SearchPage = await KuwoApi.playlistTracks(playlist.id, page, 100);
+        songs = songs.concat(result.songs);
+        if (!result.hasMore) {
+          break;
+        }
+        page += 1;
+      }
+      return { playlist: detail !== null ? detail : playlist, songs: songs };
+    }
+    return NeteaseApi.playlistWithSongs(playlist.id);
   }
 
   /** 各源推荐歌单（首页/曲库用）。 */

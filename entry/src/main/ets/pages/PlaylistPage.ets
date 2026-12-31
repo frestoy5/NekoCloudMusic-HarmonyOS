@@ -1,5 +1,5 @@
 import { Playlist, PlaylistWithSongs, Song, emptyPlaylist } from '../model/Models';
-import { NeteaseApi } from '../net/NeteaseApi';
+import { MusicApi } from '../net/MusicApi';
 import { AppStore } from '../store/AppStore';
 import { PlayerController } from '../player/PlayerController';
 import { formatCount, imageUrl } from '../util/Format';
@@ -39,7 +39,7 @@ export struct PlaylistPage {
     this.loading = true;
     this.error = '';
     try {
-      const result: PlaylistWithSongs = await NeteaseApi.playlistWithSongs(this.playlist.id);
+      const result: PlaylistWithSongs = await MusicApi.playlistWithSongs(this.playlist);
       this.info = result.playlist;
       this.songs = result.songs;
     } catch (err) {

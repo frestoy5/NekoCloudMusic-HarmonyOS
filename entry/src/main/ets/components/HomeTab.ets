@@ -1,5 +1,7 @@
 import { Playlist, Song } from '../model/Models';
 import { NeteaseApi } from '../net/NeteaseApi';
+import { MusicApi } from '../net/MusicApi';
+import { SOURCE_KUWO, SOURCE_QQ } from '../model/Source';
 import { PlayerController } from '../player/PlayerController';
 import { promptAction } from '@kit.ArkUI';
 import {
@@ -28,6 +30,8 @@ export struct HomeTab {
   @State hotSongs: Song[] = [];
   @State newSongs: Song[] = [];
   @State playlists: Playlist[] = [];
+  @State qqPlaylists: Playlist[] = [];
+  @State kuwoPlaylists: Playlist[] = [];
   @State refreshingPlaylists: boolean = false;
   private loadToken: number = 0;
 
@@ -37,7 +41,8 @@ export struct HomeTab {
 
   private isEmpty(): boolean {
     return this.hotWords.length === 0 && this.hotSongs.length === 0 &&
-      this.newSongs.length === 0 && this.playlists.length === 0;
+      this.newSongs.length === 0 && this.playlists.length === 0 &&
+      this.qqPlaylists.length === 0 && this.kuwoPlaylists.length === 0;
   }
 
   private async load(): Promise<void> {
@@ -59,8 +64,14 @@ export struct HomeTab {
       console.error('newSongs failed: ' + err.message);
       return [];
     });
-    const playlistPromise: Promise<Playlist[]> = NeteaseApi.recommendedPlaylists(12).catch((err: Error): Playlist[] => {
+    const playlistPromise: Promise<Playlist[]> = NeteaseApi.recommendedPlaylists(24).catch((err: Error): Playlist[] => {
       console.error('recommendedPlaylists failed: ' + err.message);
+      return [];
+    });
+    const qqPromise: Promise<Playlist[]> = MusicApi.recommendedPlaylists(SOURCE_QQ, 24).catch((err: Error): Playlist[] => {
+      return [];
+    });
+    const kuwoPromise: Promise<Playlist[]> = MusicApi.recommendedPlaylists(SOURCE_KUWO, 24).catch((err: Error): Playlist[] => {
       return [];
     });
     try {
@@ -68,6 +79,8 @@ export struct HomeTab {
       this.hotSongs = await hotSongPromise;
       this.newSongs = await newSongPromise;
       this.playlists = await playlistPromise;
+      this.qqPlaylists = await qqPromise;
+      this.kuwoPlaylists = await kuwoPromise;
       if (token !== this.loadToken) {
         return;
       }
@@ -104,8 +117,10 @@ export struct HomeTab {
     }
     this.refreshingPlaylists = true;
     try {
-      const next: Playlist[] = await NeteaseApi.recommendedPlaylists(12);
+      const next: Playlist[] = await NeteaseApi.recommendedPlaylists(24);
       this.playlists = next;
+      this.qqPlaylists = await MusicApi.recommendedPlaylists(SOURCE_QQ, 24);
+      this.kuwoPlaylists = await MusicApi.recommendedPlaylists(SOURCE_KUWO, 24);
       promptAction.showToast({ message: '已换一批' });
     } catch (err) {
       promptAction.showToast({ message: '换一批失败，请稍后再试' });
@@ -262,6 +277,50 @@ export struct HomeTab {
             Scroll() {
               Row({ space: 10 }) {
                 ForEach(this.playlists, (playlist: Playlist) => {
+                  PlaylistCard({
+                    playlist: playlist,
+                    cardWidth: 132,
+                    onTap: (item: Playlist): void => {
+                      this.onOpenPlaylist(item);
+                    }
+                  })
+                }, (playlist: Playlist): string => playlist.id)
+              }
+              .padding({ left: 16, right: 16 })
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
+          }
+
+          if (this.qqPlaylists.length > 0) {
+            SectionHeader({ title: 'QQ 音乐歌单' })
+            Scroll() {
+              Row({ space: 10 }) {
+                ForEach(this.qqPlaylists, (playlist: Playlist) => {
+                  PlaylistCard({
+                    playlist: playlist,
+                    cardWidth: 132,
+                    onTap: (item: Playlist): void => {
+                      this.onOpenPlaylist(item);
+                    }
+                  })
+                }, (playlist: Playlist): string => playlist.id)
+              }
+              .padding({ left: 16, right: 16 })
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
+          }
+
+          if (this.kuwoPlaylists.length > 0) {
+            SectionHeader({ title: '酷我歌单' })
+            Scroll() {
+              Row({ space: 10 }) {
+                ForEach(this.kuwoPlaylists, (playlist: Playlist) => {
                   PlaylistCard({
                     playlist: playlist,
                     cardWidth: 132,

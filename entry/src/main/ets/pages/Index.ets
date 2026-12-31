@@ -28,6 +28,7 @@ import { AccountPage } from './AccountPage';
 import { PlaylistPage } from './PlaylistPage';
 import { PlayerPage } from './PlayerPage';
 import { CookiePage } from './CookiePage';
+import { WebLoginPage } from './WebLoginPage';
 
 @Entry
 @Component
@@ -38,6 +39,7 @@ struct Index {
   @State viewingPlaylist: Playlist | null = null;
   @State showCookie: boolean = false;
   @State showAccount: boolean = false;
+  @State webLoginSource: string = '';
   @State searchKeyword: string = '';
 
   aboutToAppear(): void {
@@ -55,6 +57,10 @@ struct Index {
         return true;
       }
       AppStorage.setOrCreate<boolean>('showPlayer', false);
+      return true;
+    }
+    if (this.webLoginSource.length > 0) {
+      this.webLoginSource = '';
       return true;
     }
     if (this.showCookie) {
@@ -158,6 +164,9 @@ struct Index {
             onShowCookie: (): void => {
               this.showCookie = true;
             },
+            onOpenWebLogin: (source: string): void => {
+              this.webLoginSource = source;
+            },
             onSearch: (keyword: string): void => {
               this.openSearch(keyword);
             }
@@ -200,6 +209,22 @@ struct Index {
           onOpenSettings: (): void => {
             this.showAccount = false;
             this.tab = 3;
+          },
+          onOpenWebLogin: (source: string): void => {
+            this.webLoginSource = source;
+          }
+        })
+      }
+
+      if (this.webLoginSource.length > 0) {
+        WebLoginPage({
+          source: this.webLoginSource,
+          onClose: (): void => {
+            this.webLoginSource = '';
+          },
+          onDone: (): void => {
+            this.webLoginSource = '';
+            AppStorage.setOrCreate<number>('loginRevision', Date.now());
           }
         })
       }

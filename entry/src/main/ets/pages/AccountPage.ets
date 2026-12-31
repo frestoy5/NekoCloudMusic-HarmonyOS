@@ -6,6 +6,7 @@ import { imageUrl } from '../util/Format';
 import { promptAction } from '@kit.ArkUI';
 import {
   C_BG,
+  C_DIVIDER,
   C_CARD,
   C_FILL_SOFT,
   C_ON_ACCENT,
@@ -23,14 +24,19 @@ import { PlaylistCard } from '../components/PlaylistCard';
 import { SectionHeader } from '../components/SectionHeader';
 import { SongRow } from '../components/SongRow';
 import { AppInfo } from '../theme/Theme';
+import { QQApi } from '../net/QQApi';
+import { KuwoApi } from '../net/KuwoApi';
+import { SOURCE_BILIBILI, SOURCE_KUGOU, SOURCE_KUWO, SOURCE_QQ, SOURCE_YOUTUBE } from '../model/Source';
 
 @Component
 export struct AccountPage {
   onClose: () => void = () => {};
   onShowCookie: () => void = () => {};
+  onOpenWebLogin: (source: string) => void = (source: string) => {};
   onOpenPlaylist: (playlist: Playlist) => void = (playlist: Playlist) => {};
   onOpenSettings: () => void = () => {};
   @StorageLink('cookie') @Watch('onCookieChanged') cookie: string = '';
+  @StorageLink('loginRevision') loginRevision: number = 0;
   @StorageLink('favorites') favorites: Song[] = [];
   @StorageLink('nickname') nickname: string = '';
   @StorageLink('avatar') avatar: string = '';
@@ -212,6 +218,80 @@ export struct AccountPage {
     .borderRadius(16)
   }
 
+  private isSourceLoggedIn(source: string): boolean {
+    if (source === SOURCE_BILIBILI || source === SOURCE_YOUTUBE || source === SOURCE_KUGOU) {
+      return AppStore.getSourceCookie(source).length > 0;
+    }
+    if (source === SOURCE_QQ) {
+      return QQApi.isLoggedIn();
+    }
+    if (source === SOURCE_KUWO) {
+      return KuwoApi.isLoggedIn();
+    }
+    return false;
+  }
+
+  @Builder
+  SourceLoginRow(source: string, label: string) {
+    Row({ space: 10 }) {
+      Column({ space: 3 }) {
+        Text(label)
+          .fontSize(15)
+          .fontColor(C_TEXT)
+        Text(this.isSourceLoggedIn(source) ? '已登录' : '未登录')
+          .fontSize(11.5)
+          .fontColor(this.isSourceLoggedIn(source) ? C_RED : C_TEXT_WEAK)
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      Button(this.isSourceLoggedIn(source) ? '退出登录' : '登录')
+        .height(30)
+        .fontSize(12)
+        .fontColor(this.isSourceLoggedIn(source) ? C_TEXT_SUB : C_ON_ACCENT)
+        .backgroundColor(this.isSourceLoggedIn(source) ? C_FILL_SOFT : C_RED)
+        .borderRadius(15)
+        .padding({ left: 12, right: 12 })
+        .onClick(() => {
+          if (!this.isSourceLoggedIn(source)) {
+            this.onOpenWebLogin(source);
+            return;
+          }
+          AppStore.setSourceCookie(source, '').then(() => {
+            AppStorage.setOrCreate<number>('loginRevision', Date.now());
+            promptAction.showToast({ message: label + ' 已退出登录' });
+          }).catch((err: Error) => {
+            console.error('Failed to clear source cookie: ' + err.message);
+          });
+        })
+    }
+    .width('100%')
+    .height(56)
+    .padding({ left: 14, right: 10 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  OtherSources() {
+    Column() {
+      Column() {
+        this.SourceLoginRow(SOURCE_QQ, 'QQ 音乐')
+        Divider().strokeWidth(0.6).color(C_DIVIDER).margin({ left: 14, right: 14 })
+        this.SourceLoginRow(SOURCE_KUWO, '酷我音乐')
+        Divider().strokeWidth(0.6).color(C_DIVIDER).margin({ left: 14, right: 14 })
+        this.SourceLoginRow(SOURCE_KUGOU, '酷狗音乐')
+        Divider().strokeWidth(0.6).color(C_DIVIDER).margin({ left: 14, right: 14 })
+        this.SourceLoginRow(SOURCE_BILIBILI, '哔哩哔哩')
+        Divider().strokeWidth(0.6).color(C_DIVIDER).margin({ left: 14, right: 14 })
+        this.SourceLoginRow(SOURCE_YOUTUBE, 'YouTube')
+      }
+      .width('100%')
+      .backgroundColor(C_CARD)
+      .borderRadius(16)
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 10 })
+  }
+
   build() {
     Column() {
       Row() {
@@ -253,6 +333,9 @@ export struct AccountPage {
           .width('100%')
           .padding({ left: 16, right: 16 })
           .margin({ top: 4 })
+
+          SectionHeader({ title: '其他数据源' })
+          this.OtherSources()
 
           if (this.cookie.length > 0) {
             SectionHeader({ title: '我的歌单' })
