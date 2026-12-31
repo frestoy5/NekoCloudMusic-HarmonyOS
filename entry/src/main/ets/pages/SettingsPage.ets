@@ -1,8 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 import { AppStore } from '../store/AppStore';
-import { applyThemeMode, nextThemeMode, themeModeLabel } from '../util/Appearance';
-import { curves } from '@kit.ArkUI';
 import { PlayerController } from '../player/PlayerController';
 import { Song } from '../model/Models';
 import { imageUrl } from '../util/Format';
@@ -23,6 +21,7 @@ import {
   C_TEXT,
   C_TEXT_SUB,
   C_TEXT_WEAK,
+  F_ITEM,
   F_TITLE
 } from '../theme/Theme';
 import {
@@ -31,33 +30,49 @@ import {
   I_EXTERNAL,
   I_INFO,
   I_PERSON,
-  I_PLAY_CIRCLE,
   I_TRASH,
   I_VOLUME
 } from '../theme/Icons';
 import { IconGlyph } from '../components/IconGlyph';
+import { applyThemeMode, nextThemeMode, themeModeLabel } from '../util/Appearance';
+import { curves } from '@kit.ArkUI';
 
+interface SettingRowDef {
+  icon: Resource;
+  title: string;
+  color: ResourceColor;
+  action: string;
+}
+
+/**
+ * 设置页（lxmusic SettingsView 同款结构）：搜索卡 + 登录卡 + 分组行卡。
+ * 每行 = 官方符号图标（淡圆底）+ 标题 + 右箭头；按压态 stateStyles 自绘，
+ * 不用阴影，分组卡 16vp 圆角。
+ */
 @Component
 export struct SettingsPage {
   onOpenAccount: () => void = () => {};
   @StorageLink('quality') quality: string = 'exhigh';
-  @StorageLink('themeMode') themeMode: string = 'system';
   @StorageLink('backgroundPlay') backgroundPlay: boolean = true;
   @StorageLink('cookie') cookie: string = '';
   @StorageLink('nickname') nickname: string = '';
   @StorageLink('avatar') avatar: string = '';
+  @StorageLink('themeMode') themeMode: string = 'system';
   @StorageLink('favorites') favorites: Song[] = [];
 
-  private cycleTheme(): void {
-    const next: string = nextThemeMode(this.themeMode);
-    AppStore.setThemeMode(next).then(() => {
-      animateTo({ duration: 320, curve: curves.springMotion(0.38, 0.9) }, () => {
-        applyThemeMode(getContext(this) as common.UIAbilityContext, next);
-        promptAction.showToast({ message: '主题：' + themeModeLabel(next) });
-      });
-    }).catch((err: Error) => {
-      console.error('Failed to save theme: ' + err.message);
-    });
+  private groupPlay(): SettingRowDef[] {
+    return [
+      { icon: I_VOLUME, title: '播放音质：' + AppStore.qualityLabel(this.quality), color: C_ICON_BLUE, action: 'quality' },
+      { icon: I_BRUSH, title: '外观：' + themeModeLabel(this.themeMode), color: C_ICON_PURPLE, action: 'theme' },
+      { icon: I_TRASH, title: '清除本机收藏（' + this.favorites.length.toString() + ' 首）', color: C_ICON_CORAL, action: 'clear' }
+    ];
+  }
+
+  private groupAbout(): SettingRowDef[] {
+    return [
+      { icon: I_INFO, title: '版本 ' + AppInfo.version, color: C_ICON_BLUE, action: 'version' },
+      { icon: I_EXTERNAL, title: 'GitHub 源码', color: C_ICON_PURPLE, action: 'repo' }
+    ];
   }
 
   private cycleQuality(): void {
@@ -66,6 +81,17 @@ export struct SettingsPage {
       promptAction.showToast({ message: '播放音质：' + AppStore.qualityLabel(next) });
     }).catch((err: Error) => {
       console.error('Failed to save quality: ' + err.message);
+    });
+  }
+
+  private cycleTheme(): void {
+    AppStore.setThemeMode(nextThemeMode(this.themeMode)).then(() => {
+      animateTo({ duration: 320, curve: curves.springMotion(0.38, 0.9) }, () => {
+        applyThemeMode(getContext(this) as common.UIAbilityContext, AppStore.getThemeMode());
+        promptAction.showToast({ message: '主题：' + themeModeLabel(AppStore.getThemeMode()) });
+      });
+    }).catch((err: Error) => {
+      console.error('Failed to save theme: ' + err.message);
     });
   }
 
@@ -111,6 +137,18 @@ export struct SettingsPage {
     });
   }
 
+  private onRowAction(action: string): void {
+    if (action === 'quality') {
+      this.cycleQuality();
+    } else if (action === 'theme') {
+      this.cycleTheme();
+    } else if (action === 'clear') {
+      this.clearFavorites();
+    } else if (action === 'repo') {
+      this.openRepo();
+    }
+  }
+
   @Builder
   SectionLabel(text: string) {
     Text(text)
@@ -121,33 +159,70 @@ export struct SettingsPage {
   }
 
   @Builder
-  IconBadge(symbol: Resource, color: ResourceColor) {
-    Row() {
-      IconGlyph({ symbol: symbol, iconSize: 20, color: color })
+  SettingRow(row: SettingRowDef, position: number, count: number) {
+    Row({ space: 12 }) {
+      Row() {
+        IconGlyph({ symbol: row.icon, iconSize: 19, color: row.color })
+      }
+      .width(34)
+      .height(34)
+      .borderRadius(17)
+      .backgroundColor(C_FILL_SOFT)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center)
+      Text(row.title)
+        .fontSize(F_ITEM)
+        .fontColor(C_TEXT)
+        .layoutWeight(1)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 16, color: C_CHEVRON })
     }
-    .width(36)
-    .height(36)
-    .borderRadius(18)
-    .backgroundColor(C_FILL_SOFT)
-    .justifyContent(FlexAlign.Center)
+    .width('100%')
+    .height(56)
+    .padding({ left: 14, right: 12 })
     .alignItems(VerticalAlign.Center)
+    .stateStyles({
+      pressed: {
+        .backgroundColor(C_FILL_SOFT)
+      }
+    })
+    .onClick(() => {
+      this.onRowAction(row.action);
+    })
+  }
+
+  @Builder
+  RowCard(rows: SettingRowDef[]) {
+    Column() {
+      ForEach(rows, (row: SettingRowDef, index: number) => {
+        this.SettingRow(row, index, rows.length)
+        if (index < rows.length - 1) {
+          Divider()
+            .strokeWidth(0.6)
+            .color(C_DIVIDER)
+            .margin({ left: 60, right: 14 })
+        }
+      }, (row: SettingRowDef): string => row.action)
+    }
+    .width('100%')
+    .backgroundColor(C_CARD)
+    .borderRadius(16)
+    .clip(true)
   }
 
   build() {
     Column() {
-      Row() {
-        Text('设置')
-          .fontSize(F_TITLE)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(C_TEXT)
-      }
-      .width('100%')
-      .height(64)
-      .padding({ left: 20, right: 16 })
-      .alignItems(VerticalAlign.Center)
+      Text('设置')
+        .fontSize(F_TITLE)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(C_TEXT)
+        .width('100%')
+        .padding({ left: 20, right: 16, top: 18, bottom: 4 })
 
       Scroll() {
         Column() {
+          // 登录音乐卡
           Column() {
             Row({ space: 12 }) {
               if (this.avatar.length > 0) {
@@ -159,7 +234,7 @@ export struct SettingsPage {
                   .backgroundColor(C_FILL_SOFT)
               } else {
                 Row() {
-                  IconGlyph({ symbol: I_PERSON, iconSize: 22, color: C_RED })
+                  IconGlyph({ symbol: I_PERSON, iconSize: 21, color: C_RED })
                 }
                 .width(44)
                 .height(44)
@@ -168,13 +243,13 @@ export struct SettingsPage {
                 .justifyContent(FlexAlign.Center)
               }
               Column({ space: 3 }) {
-                Text(this.nickname.length > 0 ? this.nickname : (this.cookie.length > 0 ? '已导入 Cookie' : '网易云账号'))
+                Text(this.nickname.length > 0 ? this.nickname : (this.cookie.length > 0 ? '已导入 Cookie' : '登录音乐'))
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(C_TEXT)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
-                Text(this.cookie.length > 0 ? '已登录 · 点击管理账号' : '导入 Cookie 后同步账号歌单')
+                Text(this.cookie.length > 0 ? '网易云账号已登录' : '导入 Cookie 后同步账号歌单')
                   .fontSize(12)
                   .fontColor(C_TEXT_SUB)
                   .maxLines(1)
@@ -182,84 +257,33 @@ export struct SettingsPage {
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
-              Button(this.cookie.length > 0 ? '管理' : '导入')
-                .height(32)
-                .fontSize(13)
-                .fontColor(C_ON_ACCENT)
-                .backgroundColor(C_RED)
-                .borderRadius(16)
-                .padding({ left: 14, right: 14 })
-                .onClick(() => {
-                  this.onOpenAccount();
-                })
+              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 16, color: C_CHEVRON })
             }
             .width('100%')
             .padding({ left: 14, right: 12, top: 14, bottom: 14 })
             .alignItems(VerticalAlign.Center)
+            .stateStyles({
+              pressed: {
+                .backgroundColor(C_FILL_SOFT)
+              }
+            })
+            .onClick(() => {
+              this.onOpenAccount();
+            })
           }
           .width('100%')
           .backgroundColor(C_CARD)
           .borderRadius(16)
-          .onClick(() => {
-            this.onOpenAccount();
-          })
 
-          this.SectionLabel('通用')
+          this.SectionLabel('播放')
+
+          this.RowCard(this.groupPlay())
 
           Column() {
             Row({ space: 12 }) {
-              this.IconBadge(I_BRUSH, C_ICON_PURPLE)
-              Text('主题')
-                .fontSize(16)
-                .fontColor(C_TEXT)
-              Blank()
-              Text(themeModeLabel(this.themeMode))
-                .fontSize(13)
-                .fontColor(C_TEXT_SUB)
-              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
-            }
-            .width('100%')
-            .height(58)
-            .padding({ left: 14, right: 12 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.cycleTheme();
-            })
-
-            Divider()
-              .strokeWidth(0.6)
-              .color(C_DIVIDER)
-              .margin({ left: 60, right: 14 })
-
-            Row({ space: 12 }) {
-              this.IconBadge(I_VOLUME, C_ICON_BLUE)
-              Text('播放音质')
-                .fontSize(16)
-                .fontColor(C_TEXT)
-              Blank()
-              Text(AppStore.qualityLabel(this.quality))
-                .fontSize(13)
-                .fontColor(C_TEXT_SUB)
-              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
-            }
-            .width('100%')
-            .height(58)
-            .padding({ left: 14, right: 12 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.cycleQuality();
-            })
-
-            Divider()
-              .strokeWidth(0.6)
-              .color(C_DIVIDER)
-              .margin({ left: 60, right: 14 })
-
-            Row({ space: 12 }) {
-              this.IconBadge(I_PLAY_CIRCLE, C_ICON_GREEN)
               Column({ space: 3 }) {
                 Text('后台播放')
-                  .fontSize(16)
+                  .fontSize(F_ITEM)
                   .fontColor(C_TEXT)
                 Text('切到后台或锁屏时继续播放')
                   .fontSize(12)
@@ -274,82 +298,18 @@ export struct SettingsPage {
                 })
             }
             .width('100%')
-            .height(68)
+            .height(64)
             .padding({ left: 14, right: 12 })
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
           .backgroundColor(C_CARD)
           .borderRadius(16)
-
-          this.SectionLabel('数据')
-
-          Column() {
-            Row({ space: 12 }) {
-              this.IconBadge(I_TRASH, C_ICON_CORAL)
-              Text('清除本机收藏')
-                .fontSize(16)
-                .fontColor(C_TEXT)
-              Blank()
-              Text(this.favorites.length.toString() + ' 首')
-                .fontSize(13)
-                .fontColor(C_TEXT_SUB)
-              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
-            }
-            .width('100%')
-            .height(58)
-            .padding({ left: 14, right: 12 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.clearFavorites();
-            })
-          }
-          .width('100%')
-          .backgroundColor(C_CARD)
-          .borderRadius(16)
+          .margin({ top: 8 })
 
           this.SectionLabel('关于')
 
-          Column() {
-            Row({ space: 12 }) {
-              this.IconBadge(I_INFO, C_ICON_BLUE)
-              Text('版本')
-                .fontSize(16)
-                .fontColor(C_TEXT)
-              Blank()
-              Text(AppInfo.version)
-                .fontSize(13)
-                .fontColor(C_TEXT_SUB)
-            }
-            .width('100%')
-            .height(58)
-            .padding({ left: 14, right: 14 })
-            .alignItems(VerticalAlign.Center)
-
-            Divider()
-              .strokeWidth(0.6)
-              .color(C_DIVIDER)
-              .margin({ left: 60, right: 14 })
-
-            Row({ space: 12 }) {
-              this.IconBadge(I_EXTERNAL, C_ICON_PURPLE)
-              Text('GitHub 源码')
-                .fontSize(16)
-                .fontColor(C_TEXT)
-              Blank()
-              IconGlyph({ symbol: I_CHEVRON_RIGHT, iconSize: 17, color: C_CHEVRON })
-            }
-            .width('100%')
-            .height(58)
-            .padding({ left: 14, right: 12 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.openRepo();
-            })
-          }
-          .width('100%')
-          .backgroundColor(C_CARD)
-          .borderRadius(16)
+          this.RowCard(this.groupAbout())
 
           Text('NekoMusicA · HarmonyOS · GPL-3.0')
             .fontSize(12)

@@ -47,11 +47,11 @@ export const C_ERROR: Resource = $r('app.color.c_error');
 export const R_PILL: number = 30;
 export const R_CARD: number = 16;
 export const R_COVER: number = 12;
-export const F_TITLE: number = 28;
-export const F_SECTION: number = 20;
-export const F_ITEM: number = 16;
-export const F_SUB: number = 12;
-export const F_TAB: number = 11.5;
+export const F_TITLE: number = 29;
+export const F_SECTION: number = 17;
+export const F_ITEM: number = 16.5;
+export const F_SUB: number = 12.5;
+export const F_TAB: number = 10.5;
 
 /** 兼容旧组件的语义色。新代码优先用上面的 C_*。 */
 export class AppColors {
@@ -76,6 +76,6 @@ export class AppColors {
 }
 
 export class AppInfo {
-  static readonly version: string = '1.0.5';
+  static readonly version: string = '1.0.6';
   static readonly repoUrl: string = 'https://github.com/frestoy5/NekoCloudMusic-HarmonyOS';
 }

@@ -62,6 +62,7 @@ export struct PlayerPage {
   @State dragging: boolean = false;
   @State dragValue: number = 0;
   private scroller: Scroller = new Scroller();
+  private swiperController: SwiperController = new SwiperController();
   private lyricToken: number = 0;
 
   aboutToAppear(): void {
@@ -493,11 +494,17 @@ export struct PlayerPage {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          if (this.showLyrics) {
-            this.LyricsArea()
-          } else {
+          Swiper(this.swiperController) {
             this.CoverArea()
+            this.LyricsArea()
           }
+          .index(this.showLyrics ? 1 : 0)
+          .indicator(false)
+          .loop(false)
+          .cachedCount(1)
+          .onChange((index: number) => {
+            this.showLyrics = index === 1;
+          })
 
           Column({ space: 2 }) {
             Slider({
@@ -623,26 +630,7 @@ export struct PlayerPage {
             .alignItems(VerticalAlign.Center)
             .margin({ top: 6 })
 
-            Row({ space: 22 }) {
-              Row({ space: 6 }) {
-                IconGlyph({
-                  symbol: this.showLyrics ? I_ALBUM : I_LYRICS,
-                  iconSize: 18,
-                  color: '#CCFFFFFF'
-                })
-                Text(this.showLyrics ? '封面' : '歌词')
-                  .fontSize(12)
-                  .fontColor('#CCFFFFFF')
-              }
-              .onClick(() => {
-                this.toggleLyrics();
-              })
 
-            }
-            .width('100%')
-            .justifyContent(FlexAlign.Center)
-            .alignItems(VerticalAlign.Center)
-            .margin({ top: 4 })
           }
           .width('100%')
           .padding({ top: 2 })

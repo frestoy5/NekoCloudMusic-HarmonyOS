@@ -18,17 +18,37 @@ export struct MiniPlayer {
   @StorageLink('currentSong') currentSong: Song | null = null;
   @StorageLink('isPlaying') isPlaying: boolean = false;
   @StorageLink('loadingSong') loadingSong: boolean = false;
+  @StorageLink('positionMs') positionMs: number = 0;
+  @StorageLink('durationMs') durationMs: number = 0;
+
+  private progressPercent(): string {
+    if (this.durationMs <= 0) {
+      return '0%';
+    }
+    const pct: number = Math.min(100, Math.max(0, this.positionMs / this.durationMs * 100));
+    return pct.toString() + '%';
+  }
 
   build() {
     if (this.currentSong !== null) {
       Row() {
         Row({ space: 9 }) {
-          Image(imageUrl(this.currentSong.cover, 160))
-            .width(40)
-            .height(40)
-            .borderRadius(20)
-            .objectFit(ImageFit.Cover)
-            .backgroundColor('#22FFFFFF')
+          Stack({ alignContent: Alignment.Center }) {
+            Image(imageUrl(this.currentSong.cover, 160))
+              .width(40)
+              .height(40)
+              .borderRadius(20)
+              .objectFit(ImageFit.Cover)
+              .backgroundColor('#22FFFFFF')
+            Progress({ value: this.durationMs > 0 ? this.positionMs : 0, total: this.durationMs > 0 ? this.durationMs : 1, type: ProgressType.Ring })
+              .width(46)
+              .height(46)
+              .style({ strokeWidth: 2 })
+              .color('#FFFFFF')
+              .backgroundColor('#33FFFFFF')
+          }
+          .width(46)
+          .height(46)
           Column({ space: 2 }) {
             Text(this.currentSong.name)
               .fontSize(13)

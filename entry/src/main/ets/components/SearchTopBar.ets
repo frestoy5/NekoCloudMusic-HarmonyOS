@@ -1,4 +1,4 @@
-import { C_BG, C_FILL_SOFT, C_TEXT, C_TEXT_SUB } from '../theme/Theme';
+import { C_BG, C_FILL_SOFT, C_TEXT, C_TEXT_SUB, C_ICON, F_TITLE } from '../theme/Theme';
 import { I_REFRESH, I_SEARCH } from '../theme/Icons';
 import { CircleIconButton } from './CircleIconButton';
 import { IconGlyph } from './IconGlyph';
@@ -21,10 +21,10 @@ export struct SearchTopBar {
           .layoutWeight(1)
       }
       .layoutWeight(1)
-      .height(52)
-      .padding({ left: 15, right: 14 })
+      .height(40)
+      .padding({ left: 14, right: 12 })
       .backgroundColor(C_FILL_SOFT)
-      .borderRadius(26)
+      .borderRadius(20)
       .alignItems(VerticalAlign.Center)
       .onClick(() => {
         this.onOpenSearch();
@@ -32,18 +32,18 @@ export struct SearchTopBar {
 
       CircleIconButton({
         icon: I_REFRESH,
-        iconSize: 21,
-        buttonSize: 44,
-        bgColor: C_FILL_SOFT,
-        edgeColor: '#00000000',
-        iconColor: C_TEXT,
+        iconSize: 19,
+        buttonSize: 40,
+        bgColor: '#1AFFFFFF',
+        edgeColor: '#FFFFFF',
+        iconColor: C_ICON,
         onTap: () => {
           this.onRefresh();
         }
       })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 8, bottom: 6 })
+    .padding({ left: 16, right: 16, top: 4, bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .backgroundColor(C_BG)
   }

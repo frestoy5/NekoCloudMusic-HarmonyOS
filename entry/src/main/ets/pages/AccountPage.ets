@@ -118,6 +118,15 @@ export struct AccountPage {
   }
 
   @Builder
+  SectionLabel(text: string) {
+    Text(text)
+      .fontSize(14)
+      .fontColor(C_TEXT_SUB)
+      .width('100%')
+      .margin({ left: 12, top: 20, bottom: 8 })
+  }
+
+  @Builder
   ProfileCard() {
     Column() {
       Row() {
@@ -334,7 +343,7 @@ export struct AccountPage {
           .padding({ left: 16, right: 16 })
           .margin({ top: 4 })
 
-          SectionHeader({ title: '其他数据源' })
+          this.SectionLabel('其他数据源')
           this.OtherSources()
 
           if (this.cookie.length > 0) {
