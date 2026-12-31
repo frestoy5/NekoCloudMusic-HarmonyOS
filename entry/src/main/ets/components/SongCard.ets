@@ -6,7 +6,11 @@ import { IconGlyph } from './IconGlyph';
 import { curves } from '@kit.ArkUI';
 import { fadeAppear } from '../theme/Motion';
 
-/** 首页/历史用的方形封面卡：封面铺满 + 底部压暗 + 歌名/歌手 + 播放钮。 */
+/**
+ * 首页大封面卡（lxmusic 推荐歌曲同款）：
+ * 封面铺满方形卡 + 底部压暗 + 左下歌名/歌手（白字）+ 右下白色圆形播放钮。
+ * 卡片右滑一屏露两张半。
+ */
 @Component
 export struct SongCard {
   song: Song = emptySong();
@@ -25,7 +29,7 @@ export struct SongCard {
         .height('100%')
         .linearGradient({
           angle: 180,
-          colors: [['#00000000', 0.42], ['#26000000', 0.68], ['#B3000000', 1.0]]
+          colors: [['#00000000', 0.35], ['#40000000', 0.62], ['#99000000', 1.0]]
         })
       Row() {
         Column({ space: 3 }) {
@@ -37,8 +41,8 @@ export struct SongCard {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
           Text(this.song.artist)
-            .fontSize(11)
-            .fontColor('#CCFFFFFF')
+            .fontSize(12)
+            .fontColor('#D9FFFFFF')
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
@@ -46,15 +50,18 @@ export struct SongCard {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
         Row() {
-          IconGlyph({ symbol: I_PLAY, iconSize: 16, color: '#17171A' })
+          IconGlyph({ symbol: I_PLAY, iconSize: 18, color: '#17171A' })
         }
-        .width(36)
-        .height(36)
-        .borderRadius(18)
+        .width(44)
+        .height(44)
+        .borderRadius(22)
         .backgroundColor('#F2FFFFFF')
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
         .margin({ left: 8 })
+        .onClick(() => {
+          this.onTap();
+        })
       }
       .width('100%')
       .padding({ left: 12, right: 10, bottom: 10 })

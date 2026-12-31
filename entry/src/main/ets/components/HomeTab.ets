@@ -18,6 +18,7 @@ import { SectionHeader } from './SectionHeader';
 import { SongCard } from './SongCard';
 import { PlaylistCard } from './PlaylistCard';
 import { SearchTopBar } from './SearchTopBar';
+import { curves } from '@kit.ArkUI';
 import { fadeAppear, tabAppear } from '../theme/Motion';
 
 /** 首页：Android 版的分区顺序（每日推荐 / 直播暂未接入），视觉照 lxmusic。 */
@@ -34,6 +35,7 @@ export struct HomeTab {
   @State qqPlaylists: Playlist[] = [];
   @State kuwoPlaylists: Playlist[] = [];
   @State refreshingPlaylists: boolean = false;
+  @State homeTab: number = 0;
   private loadToken: number = 0;
 
   aboutToAppear(): void {
@@ -165,6 +167,26 @@ export struct HomeTab {
           this.load();
         }
       })
+
+      Row({ space: 8 }) {
+        ForEach(['精选', '歌单', '新歌', '热搜'], (label: string, index: number) => {
+          Text(label)
+            .fontSize(13.5)
+            .fontWeight(this.homeTab === index ? FontWeight.Medium : FontWeight.Normal)
+            .fontColor(this.homeTab === index ? '#FFFFFF' : C_TEXT)
+            .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+            .backgroundColor(this.homeTab === index ? '#0B0B0C' : '#FFFFFF')
+            .borderRadius(18)
+            .onClick(() => {
+              animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
+                this.homeTab = index;
+              });
+            })
+        }, (label: string): string => label)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 10, bottom: 2 })
+      .alignItems(VerticalAlign.Center)
       if (this.loading) {
       Column({ space: 12 }) {
         LoadingProgress()
@@ -183,7 +205,7 @@ export struct HomeTab {
     } else {
       Scroll() {
         Column() {
-          if (this.hotWords.length > 0) {
+          if (this.homeTab === 3 && this.hotWords.length > 0) {
             SectionHeader({ title: '热门搜索' })
             Scroll() {
               Row({ space: 8 }) {
@@ -211,7 +233,7 @@ export struct HomeTab {
             .edgeEffect(EdgeEffect.Spring)
           }
 
-          if (this.hotSongs.length > 0) {
+          if ((this.homeTab === 0) && this.hotSongs.length > 0) {
             SectionHeader({
               title: '热门榜单',
               showPlay: true,
@@ -224,7 +246,7 @@ export struct HomeTab {
                 ForEach(this.hotSongs, (song: Song, index: number) => {
                   SongCard({
                     song: song,
-                    cardWidth: 148,
+                    cardWidth: 168,
                     onTap: (): void => {
                       this.playFrom(this.hotSongs, index);
                     }
@@ -239,7 +261,7 @@ export struct HomeTab {
             .edgeEffect(EdgeEffect.Spring)
           }
 
-          if (this.newSongs.length > 0) {
+          if ((this.homeTab === 0 || this.homeTab === 2) && this.newSongs.length > 0) {
             SectionHeader({
               title: '新歌速递',
               showPlay: true,
@@ -252,7 +274,7 @@ export struct HomeTab {
                 ForEach(this.newSongs, (song: Song, index: number) => {
                   SongCard({
                     song: song,
-                    cardWidth: 148,
+                    cardWidth: 168,
                     onTap: (): void => {
                       this.playFrom(this.newSongs, index);
                     }
@@ -267,7 +289,7 @@ export struct HomeTab {
             .edgeEffect(EdgeEffect.Spring)
           }
 
-          if (this.playlists.length > 0) {
+          if ((this.homeTab === 0 || this.homeTab === 1) && this.playlists.length > 0) {
             SectionHeader({
               title: '推荐歌单',
               actionText: this.refreshingPlaylists ? '加载中…' : '换一批',
@@ -295,7 +317,7 @@ export struct HomeTab {
             .edgeEffect(EdgeEffect.Spring)
           }
 
-          if (this.qqPlaylists.length > 0) {
+          if ((this.homeTab === 0 || this.homeTab === 1) && this.qqPlaylists.length > 0) {
             SectionHeader({ title: 'QQ 音乐歌单' })
             Scroll() {
               Row({ space: 10 }) {
@@ -317,7 +339,7 @@ export struct HomeTab {
             .edgeEffect(EdgeEffect.Spring)
           }
 
-          if (this.kuwoPlaylists.length > 0) {
+          if ((this.homeTab === 0 || this.homeTab === 1) && this.kuwoPlaylists.length > 0) {
             SectionHeader({ title: '酷我歌单' })
             Scroll() {
               Row({ space: 10 }) {
