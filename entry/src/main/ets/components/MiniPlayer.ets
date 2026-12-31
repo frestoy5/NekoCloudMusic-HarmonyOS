@@ -10,6 +10,7 @@ import {
 } from '../theme/Theme';
 import { I_NEXT, I_PAUSE, I_PLAY, I_QUEUE } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
+import { sheetAppear } from '../theme/Motion';
 
 /** 悬浮玻璃迷你播放条：封面 + 歌名/歌手 + 播放 / 下一首 / 队列。 */
 @Component
@@ -62,7 +63,8 @@ export struct MiniPlayer {
             IconGlyph({
               symbol: this.isPlaying ? I_PAUSE : I_PLAY,
               iconSize: 24,
-              color: C_ICON
+              color: C_ICON,
+              replaceEffect: true
             })
           }
         }
@@ -107,6 +109,7 @@ export struct MiniPlayer {
       .border({ width: 0.8, color: C_GLASS_MASK_EDGE })
       .margin({ left: 14, right: 14, bottom: 8 })
       .clip(true)
+      .transition(sheetAppear())
     }
   }
 }

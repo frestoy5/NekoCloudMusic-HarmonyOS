@@ -33,6 +33,8 @@ import {
 } from '../theme/Icons';
 import { CircleIconButton } from '../components/CircleIconButton';
 import { enterPlayerBars, restoreAppBars } from '../util/SystemBars';
+import { sheetAppear, fadeAppear } from '../theme/Motion';
+import { curves } from '@kit.ArkUI';
 import { IconGlyph } from '../components/IconGlyph';
 
 @Component
@@ -52,6 +54,7 @@ export struct PlayerPage {
   @State lyricIndex: number = -1;
   @State showLyrics: boolean = true;
   @State showTranslation: boolean = true;
+  @State coverPulse: boolean = false;
   @State queue: Song[] = [];
   @State dragging: boolean = false;
   @State dragValue: number = 0;
@@ -79,6 +82,7 @@ export struct PlayerPage {
   }
 
   onPositionChanged(): void {
+    this.coverPulse = this.isPlaying;
     const index: number = lyricIndexAt(this.lyrics, this.positionMs);
     if (index !== this.lyricIndex) {
       this.lyricIndex = index;
@@ -152,7 +156,9 @@ export struct PlayerPage {
 
   private openQueue(): void {
     this.queue = PlayerController.get().getQueue();
-    this.showQueue = true;
+    animateTo({ duration: 280, curve: curves.springMotion(0.38, 0.92) }, () => {
+      this.showQueue = true;
+    });
   }
 
   private modeIcon(): Resource {
@@ -271,6 +277,7 @@ export struct PlayerPage {
     }
     .width('100%')
     .layoutWeight(1)
+    .transition(fadeAppear())
   }
 
   @Builder
@@ -340,7 +347,9 @@ export struct PlayerPage {
             edgeColor: '#00000000',
             iconColor: C_TEXT_SUB,
             onTap: () => {
-              this.showQueue = false;
+              animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+                this.showQueue = false;
+              });
             }
           })
         }
@@ -389,7 +398,9 @@ export struct PlayerPage {
                   .padding({ top: 8, bottom: 8 })
                   .alignItems(VerticalAlign.Center)
                   .onClick(() => {
-                    this.showQueue = false;
+                    animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+                      this.showQueue = false;
+                    });
                     PlayerController.get().playAt(index);
                   })
                   if (index < this.queue.length - 1) {
@@ -418,6 +429,7 @@ export struct PlayerPage {
     .height('100%')
     .justifyContent(FlexAlign.End)
     .backgroundColor('#66000000')
+    .transition(sheetAppear())
   }
 
   build() {
@@ -580,7 +592,8 @@ export struct PlayerPage {
                   IconGlyph({
                     symbol: this.isPlaying ? I_PAUSE : I_PLAY,
                     iconSize: 30,
-                    color: '#17171A'
+                    color: '#17171A',
+                    replaceEffect: true
                   })
                 }
               }

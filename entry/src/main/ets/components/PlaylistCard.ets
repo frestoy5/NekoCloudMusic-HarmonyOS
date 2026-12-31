@@ -3,6 +3,8 @@ import { formatCount, imageUrl } from '../util/Format';
 import { C_FILL_SOFT, C_TEXT, F_SUB } from '../theme/Theme';
 import { I_PLAY } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
+import { curves } from '@kit.ArkUI';
+import { fadeAppear } from '../theme/Motion';
 
 @Component
 export struct PlaylistCard {
@@ -52,6 +54,14 @@ export struct PlaylistCard {
         .textAlign(TextAlign.Start)
     }
     .width(this.fill ? '100%' : this.cardWidth)
+    .stateStyles({
+      pressed: {
+        .opacity(0.82)
+        .scale({ x: 0.97, y: 0.97 })
+      }
+    })
+    .animation({ duration: 140, curve: curves.springMotion(0.35, 0.85) })
+    .transition(fadeAppear())
     .onClick(() => {
       this.onTap(this.playlist);
     })

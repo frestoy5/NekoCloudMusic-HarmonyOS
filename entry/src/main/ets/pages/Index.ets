@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { curves } from '@kit.ArkUI';
 import { Playlist } from '../model/Models';
 import { AppStore } from '../store/AppStore';
 import {
@@ -19,6 +20,7 @@ import {
   I_SETTINGS_FILL
 } from '../theme/Icons';
 import { IconGlyph } from '../components/IconGlyph';
+import { pageAppear, sheetAppear, tabAppear, fadeAppear, pressCurve } from '../theme/Motion';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { HomeTab } from '../components/HomeTab';
 import { HistoryTab } from '../components/HistoryTab';
@@ -53,10 +55,14 @@ struct Index {
   onBackPress(): boolean {
     if (this.showPlayer) {
       if (this.showQueue) {
-        AppStorage.setOrCreate<boolean>('showQueue', false);
+        animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+          AppStorage.setOrCreate<boolean>('showQueue', false);
+        });
         return true;
       }
-      AppStorage.setOrCreate<boolean>('showPlayer', false);
+      animateTo({ duration: 260, curve: Curve.EaseInOut }, () => {
+        AppStorage.setOrCreate<boolean>('showPlayer', false);
+      });
       return true;
     }
     if (this.webLoginSource.length > 0) {
@@ -83,8 +89,14 @@ struct Index {
   }
 
   private openSearch(keyword: string): void {
-    this.searchKeyword = keyword;
-    this.tab = 1;
+    animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
+      this.searchKeyword = keyword;
+      this.tab = 1;
+    });
+  }
+
+  private closeOverlay(action: () => void): void {
+    animateTo({ duration: 240, curve: Curve.EaseOut }, action);
   }
 
   @Builder
@@ -105,9 +117,11 @@ struct Index {
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
     .onClick(() => {
-      this.tab = index;
-      this.viewingPlaylist = null;
-      this.searchKeyword = '';
+      animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
+        this.tab = index;
+        this.viewingPlaylist = null;
+        this.searchKeyword = '';
+      });
     })
   }
 
@@ -132,11 +146,14 @@ struct Index {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
+        Column() {
         if (this.viewingPlaylist !== null) {
           PlaylistPage({
             playlist: this.viewingPlaylist as Playlist,
             onBack: (): void => {
-              this.viewingPlaylist = null;
+              this.closeOverlay(() => {
+                this.viewingPlaylist = null;
+              });
             }
           })
         } else if (this.tab === 0) {
@@ -174,10 +191,16 @@ struct Index {
         } else {
           SettingsPage({
             onOpenAccount: (): void => {
-              this.showAccount = true;
+              animateTo({ duration: 240, curve: curves.springMotion(0.35, 0.9) }, () => {
+                this.showAccount = true;
+              });
             }
           })
         }
+        }
+        .width('100%')
+        .height('100%')
+        .transition(tabAppear())
       }
       .width('100%')
       .height('100%')
@@ -197,7 +220,9 @@ struct Index {
       if (this.showAccount) {
         AccountPage({
           onClose: (): void => {
-            this.showAccount = false;
+            this.closeOverlay(() => {
+              this.showAccount = false;
+            });
           },
           onShowCookie: (): void => {
             this.showCookie = true;
@@ -207,43 +232,59 @@ struct Index {
             this.showAccount = false;
           },
           onOpenSettings: (): void => {
-            this.showAccount = false;
-            this.tab = 3;
+            animateTo({ duration: 240, curve: curves.springMotion(0.35, 0.9) }, () => {
+              this.showAccount = false;
+              this.tab = 3;
+            });
           },
           onOpenWebLogin: (source: string): void => {
-            this.webLoginSource = source;
+            animateTo({ duration: 240, curve: curves.springMotion(0.35, 0.9) }, () => {
+              this.webLoginSource = source;
+            });
           }
         })
+        .transition(sheetAppear())
       }
 
       if (this.webLoginSource.length > 0) {
         WebLoginPage({
           source: this.webLoginSource,
           onClose: (): void => {
-            this.webLoginSource = '';
+            this.closeOverlay(() => {
+              this.webLoginSource = '';
+            });
           },
           onDone: (): void => {
-            this.webLoginSource = '';
-            AppStorage.setOrCreate<number>('loginRevision', Date.now());
+            this.closeOverlay(() => {
+              this.webLoginSource = '';
+              AppStorage.setOrCreate<number>('loginRevision', Date.now());
+            });
           }
         })
+        .transition(sheetAppear())
       }
 
       if (this.showCookie) {
         CookiePage({
           onClose: (): void => {
-            this.showCookie = false;
+            this.closeOverlay(() => {
+              this.showCookie = false;
+            });
           }
         })
+        .transition(sheetAppear())
       }
 
       if (this.showPlayer) {
         PlayerPage({
           onClose: (): void => {
-            AppStorage.setOrCreate<boolean>('showPlayer', false);
-            AppStorage.setOrCreate<boolean>('showQueue', false);
+            this.closeOverlay(() => {
+              AppStorage.setOrCreate<boolean>('showPlayer', false);
+              AppStorage.setOrCreate<boolean>('showQueue', false);
+            });
           }
         })
+        .transition(sheetAppear())
       }
     }
     .width('100%')

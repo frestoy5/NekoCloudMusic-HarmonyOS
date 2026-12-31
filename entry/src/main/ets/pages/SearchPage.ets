@@ -23,6 +23,8 @@ import { CircleIconButton } from '../components/CircleIconButton';
 import { IconGlyph } from '../components/IconGlyph';
 import { SectionHeader } from '../components/SectionHeader';
 import { SongRow } from '../components/SongRow';
+import { tabAppear } from '../theme/Motion';
+import { curves } from '@kit.ArkUI';
 
 interface SourceChip {
   id: string;
@@ -169,10 +171,12 @@ export struct SearchPage {
     if (this.source === id) {
       return;
     }
-    this.source = id;
-    if (this.searched && this.keyword.trim().length > 0) {
-      this.searchPage(true);
-    }
+    animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
+      this.source = id;
+      if (this.searched && this.keyword.trim().length > 0) {
+        this.searchPage(true);
+      }
+    });
   }
 
   private isFavorite(song: Song): boolean {
@@ -373,6 +377,7 @@ export struct SearchPage {
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring)
       } else {
+        Column() {
         this.SourceChips()
 
         if (this.loading && this.results.length === 0) {
@@ -485,6 +490,10 @@ export struct SearchPage {
           .scrollBar(BarState.Off)
           .edgeEffect(EdgeEffect.Spring)
         }
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .transition(tabAppear())
       }
     }
     .width('100%')

@@ -24,6 +24,8 @@ import { IconGlyph } from './IconGlyph';
 import { PlaylistCard } from './PlaylistCard';
 import { SongRow } from './SongRow';
 import { SearchTopBar } from './SearchTopBar';
+import { tabAppear } from '../theme/Motion';
+import { curves } from '@kit.ArkUI';
 
 interface LibraryTabDef {
   id: string;
@@ -69,10 +71,12 @@ export struct HistoryTab {
   }
 
   private switchTab(id: string): void {
-    this.tab = id;
-    if (id === SOURCE_NETEASE || id === SOURCE_QQ || id === SOURCE_KUWO) {
-      this.loadSource(id);
-    }
+    animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
+      this.tab = id;
+      if (id === SOURCE_NETEASE || id === SOURCE_QQ || id === SOURCE_KUWO) {
+        this.loadSource(id);
+      }
+    });
   }
 
   /** 加载某个数据源的账号歌单。 */
@@ -375,6 +379,7 @@ export struct HistoryTab {
         }
         .width('100%')
 
+        Column() {
         if (this.tab === 'recent') {
           if (this.recentSongs.length === 0) {
             this.EmptyBox(I_HISTORY, '还没有播放记录', '播放过的歌曲会出现在这里')
@@ -416,6 +421,9 @@ export struct HistoryTab {
         } else {
           this.SourceTab(this.tab)
         }
+        }
+        .width('100%')
+        .transition(tabAppear())
 
         Row().height(180)
       }

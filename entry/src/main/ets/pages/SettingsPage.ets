@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 import { AppStore } from '../store/AppStore';
 import { applyThemeMode, nextThemeMode, themeModeLabel } from '../util/Appearance';
+import { curves } from '@kit.ArkUI';
 import { PlayerController } from '../player/PlayerController';
 import { Song } from '../model/Models';
 import { imageUrl } from '../util/Format';
@@ -50,8 +51,10 @@ export struct SettingsPage {
   private cycleTheme(): void {
     const next: string = nextThemeMode(this.themeMode);
     AppStore.setThemeMode(next).then(() => {
-      applyThemeMode(getContext(this) as common.UIAbilityContext, next);
-      promptAction.showToast({ message: '主题：' + themeModeLabel(next) });
+      animateTo({ duration: 320, curve: curves.springMotion(0.38, 0.9) }, () => {
+        applyThemeMode(getContext(this) as common.UIAbilityContext, next);
+        promptAction.showToast({ message: '主题：' + themeModeLabel(next) });
+      });
     }).catch((err: Error) => {
       console.error('Failed to save theme: ' + err.message);
     });

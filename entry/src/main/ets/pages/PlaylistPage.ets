@@ -19,6 +19,7 @@ import { CircleIconButton } from '../components/CircleIconButton';
 import { IconGlyph } from '../components/IconGlyph';
 import { SectionHeader } from '../components/SectionHeader';
 import { SongRow } from '../components/SongRow';
+import { fadeAppear } from '../theme/Motion';
 
 @Component
 export struct PlaylistPage {
@@ -257,6 +258,7 @@ export struct PlaylistPage {
           ListItem() {
             this.Header()
           }
+          .transition(fadeAppear())
           if (this.songs.length > 0) {
             ListItem() {
               SectionHeader({ title: '歌曲' })

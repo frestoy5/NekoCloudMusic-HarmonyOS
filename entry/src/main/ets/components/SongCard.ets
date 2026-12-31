@@ -3,6 +3,8 @@ import { imageUrl } from '../util/Format';
 import { C_FILL_SOFT } from '../theme/Theme';
 import { I_PLAY } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
+import { curves } from '@kit.ArkUI';
+import { fadeAppear } from '../theme/Motion';
 
 /** 首页/历史用的方形封面卡：封面铺满 + 底部压暗 + 歌名/歌手 + 播放钮。 */
 @Component
@@ -62,6 +64,14 @@ export struct SongCard {
     .aspectRatio(0.92)
     .borderRadius(18)
     .clip(true)
+    .stateStyles({
+      pressed: {
+        .opacity(0.82)
+        .scale({ x: 0.97, y: 0.97 })
+      }
+    })
+    .animation({ duration: 140, curve: curves.springMotion(0.35, 0.85) })
+    .transition(fadeAppear())
     .onClick(() => {
       this.onTap();
     })

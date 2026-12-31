@@ -18,6 +18,7 @@ import { SectionHeader } from './SectionHeader';
 import { SongCard } from './SongCard';
 import { PlaylistCard } from './PlaylistCard';
 import { SearchTopBar } from './SearchTopBar';
+import { fadeAppear, tabAppear } from '../theme/Motion';
 
 /** 首页：Android 版的分区顺序（每日推荐 / 直播暂未接入），视觉照 lxmusic。 */
 @Component

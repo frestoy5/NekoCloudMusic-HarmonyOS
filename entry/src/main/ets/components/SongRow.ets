@@ -3,6 +3,7 @@ import { imageUrl } from '../util/Format';
 import { C_DIVIDER, C_FILL_SOFT, C_RED, C_TEXT, C_TEXT_SUB, C_TEXT_WEAK, F_ITEM, F_SUB, R_COVER } from '../theme/Theme';
 import { I_HEART, I_HEART_FILL } from '../theme/Icons';
 import { IconGlyph } from './IconGlyph';
+import { curves } from '@kit.ArkUI';
 
 /** 列表歌曲行：封面 + 歌名/歌手 + 收藏。行高 70，封面 48。 */
 @Component
@@ -58,7 +59,8 @@ export struct SongRow {
           IconGlyph({
             symbol: this.favorite ? I_HEART_FILL : I_HEART,
             iconSize: 21,
-            color: this.favorite ? C_RED : C_TEXT_WEAK
+            color: this.favorite ? C_RED : C_TEXT_WEAK,
+            replaceEffect: true
           })
             .padding({ left: 8, top: 8, bottom: 8, right: 4 })
             .onClick(() => {
@@ -70,6 +72,12 @@ export struct SongRow {
       .height(70)
       .padding({ left: 16, right: 12 })
       .alignItems(VerticalAlign.Center)
+      .stateStyles({
+        pressed: {
+          .backgroundColor(C_FILL_SOFT)
+        }
+      })
+      .animation({ duration: 120, curve: Curve.EaseOut })
       .onClick(() => {
         this.onTap(this.song);
       })
