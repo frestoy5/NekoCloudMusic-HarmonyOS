@@ -76,6 +76,6 @@ export class AppColors {
 }
 
 export class AppInfo {
-  static readonly version: string = '1.0.7';
+  static readonly version: string = '1.0.8';
   static readonly repoUrl: string = 'https://github.com/frestoy5/NekoCloudMusic-HarmonyOS';
 }

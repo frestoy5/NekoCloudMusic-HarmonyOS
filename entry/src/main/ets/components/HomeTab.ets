@@ -168,25 +168,30 @@ export struct HomeTab {
         }
       })
 
-      Row({ space: 8 }) {
-        ForEach(['精选', '歌单', '新歌', '热搜'], (label: string, index: number) => {
-          Text(label)
-            .fontSize(13.5)
-            .fontWeight(this.homeTab === index ? FontWeight.Medium : FontWeight.Normal)
-            .fontColor(this.homeTab === index ? '#FFFFFF' : C_TEXT)
-            .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-            .backgroundColor(this.homeTab === index ? '#0B0B0C' : '#FFFFFF')
-            .borderRadius(18)
-            .onClick(() => {
-              animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
-                this.homeTab = index;
-              });
-            })
-        }, (label: string): string => label)
+      Scroll() {
+        Row({ space: 8 }) {
+          ForEach(['精选', '歌单', '新歌', '热搜'], (label: string, index: number) => {
+            Text(label)
+              .fontSize(13.5)
+              .fontWeight(this.homeTab === index ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(this.homeTab === index ? '#FFFFFF' : C_TEXT)
+              .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+              .backgroundColor(this.homeTab === index ? '#0B0B0C' : '#FFFFFF')
+              .borderRadius(18)
+              .onClick(() => {
+                animateTo({ duration: 220, curve: curves.springMotion(0.35, 0.9) }, () => {
+                  this.homeTab = index;
+                });
+              })
+          }, (label: string): string => label)
+        }
+        .padding({ left: 16, right: 16 })
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 10, bottom: 2 })
-      .alignItems(VerticalAlign.Center)
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .margin({ top: 8 })
+
       if (this.loading) {
       Column({ space: 12 }) {
         LoadingProgress()

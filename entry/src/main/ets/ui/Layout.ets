@@ -5,17 +5,25 @@ import { display } from '@kit.ArkUI';
 export const BP_MEDIUM_VP: number = 600;
 export const CONTENT_MAX_WIDTH_VP: number = 720;
 
+/** 当前窗口宽（vp）。display.width 是物理像素，densityPixels 是「1vp = 多少 px」，
+ *  所以 vp = px / densityPixels，不要再用 160 去算（那是 dpi 换算，会差一整个数量级）。 */
 export function windowWidthVp(): number {
   try {
     const d: display.Display = display.getDefaultDisplaySync();
-    return d.width / (d.densityPixels / 160);
+    const density: number = d.densityPixels;
+    if (density <= 0) {
+      return 0;
+    }
+    return d.width / density;
   } catch (err) {
     return 0;
   }
 }
 
 export function isWideWindow(): boolean {
-  return windowWidthVp() >= BP_MEDIUM_VP;
+  const width: number = windowWidthVp();
+  // 读不到宽度（0）时按窄屏处理，绝不误收窄内容列
+  return width >= BP_MEDIUM_VP;
 }
 
 /** 内容列宽度：手机不限宽（'100%'），宽屏给固定上限。 */
