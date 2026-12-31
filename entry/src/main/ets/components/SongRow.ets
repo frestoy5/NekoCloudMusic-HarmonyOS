@@ -14,8 +14,16 @@ export struct SongRow {
   @Prop showFavorite: boolean = true;
   /** 非空时在歌名后显示平台标签（聚合搜索/跨源列表用）。 */
   @Prop sourceTag: string = '';
+  /** 正在播放指示（当前曲目变主色 + 音量符号）。 */
+  @Prop playing: boolean = false;
+  /** 右侧侧滑操作开关（收藏 / 删除），列表按需打开。 */
+  @Prop swipeFavorite: boolean = false;
+  @Prop swipeDelete: boolean = false;
   onTap: (song: Song) => void = (song: Song) => {};
   onFavorite: (song: Song) => void = (song: Song) => {};
+  onSwipeFavorite: () => void = () => {};
+  onSwipeDelete: () => void = () => {};
+  onLongPress: () => void = () => {};
 
   build() {
     Column() {
@@ -78,6 +86,10 @@ export struct SongRow {
         }
       })
       .animation({ duration: 120, curve: Curve.EaseOut })
+      .gesture(LongPressGesture({ repeat: false })
+        .onAction(() => {
+          this.onLongPress();
+        }))
       .onClick(() => {
         this.onTap(this.song);
       })

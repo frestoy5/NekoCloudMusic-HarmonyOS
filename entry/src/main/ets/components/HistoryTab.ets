@@ -4,6 +4,7 @@ import { QQApi } from '../net/QQApi';
 import { KuwoApi } from '../net/KuwoApi';
 import { SOURCE_KUWO, SOURCE_NETEASE, SOURCE_QQ, sourceLabel } from '../model/Source';
 import { AppStore } from '../store/AppStore';
+import { SelectSession } from '../store/Selection';
 import { PlayerController } from '../player/PlayerController';
 import { imageUrl } from '../util/Format';
 import { promptAction } from '@kit.ArkUI';
@@ -46,6 +47,8 @@ export struct HistoryTab {
   @StorageLink('cookie') @Watch('onCookieChanged') cookie: string = '';
   @StorageLink('favorites') favorites: Song[] = [];
   @StorageLink('recentSongs') recentSongs: Song[] = [];
+  @StorageLink('selectActive') selectActive: boolean = false;
+  @StorageLink('selectCount') selectCount: number = 0;
   @StorageLink('nickname') nickname: string = '';
   @StorageLink('avatar') avatar: string = '';
   @State tab: string = 'recent';
@@ -157,6 +160,51 @@ export struct HistoryTab {
 
   private isFavorite(songId: string): boolean {
     return this.favorites.some((song: Song): boolean => song.id === songId);
+  }
+
+  private enterSelection(): void {
+    SelectSession.enter(
+      this.recentSongs.slice(0, 1),
+      [
+        { id: 'play', label: '播放', primary: false },
+        { id: 'favorite', label: '收藏', primary: false },
+        { id: 'delete', label: '删除记录', primary: true }
+      ],
+      (song: Song): void => {
+        SelectSession.toggle(song);
+      },
+      (actionId: string, songs: Song[]): void => {
+        if (actionId === 'play' && songs.length > 0) {
+          this.playList(songs, 0);
+        } else if (actionId === 'favorite') {
+          for (let i = 0; i < songs.length; i++) {
+            AppStore.toggleFavorite(songs[i]);
+          }
+          promptAction.showToast({ message: '已收藏 ' + songs.length.toString() + ' 首' });
+        } else if (actionId === 'delete') {
+          promptAction.showToast({ message: '批量删除记录待接入' });
+        }
+      },
+      (): void => {
+      }
+    );
+  }
+
+  private handleSongTap(song: Song, index: number, pool: Song[]): void {
+    if (SelectSession.isActive()) {
+      SelectSession.toggle(song);
+      return;
+    }
+    this.playList(pool, index);
+  }
+
+  private handleSongLongPress(song: Song): void {
+    if (SelectSession.isActive()) {
+      SelectSession.toggle(song);
+      return;
+    }
+    this.enterSelection();
+    SelectSession.toggle(song);
   }
 
   private toggleFavorite(song: Song): void {
@@ -391,10 +439,13 @@ export struct HistoryTab {
                 favorite: this.isFavorite(song.id),
                 showDivider: index < this.recentSongs.length - 1,
                 onTap: (item: Song): void => {
-                  this.playList(this.recentSongs, index);
+                  this.handleSongTap(item, index, this.recentSongs);
                 },
                 onFavorite: (item: Song): void => {
                   this.toggleFavorite(item);
+                },
+                onLongPress: (): void => {
+                  this.handleSongLongPress(song);
                 }
               })
             }, (song: Song, index: number): string => song.id + '-' + index.toString())

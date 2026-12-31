@@ -22,6 +22,7 @@ import {
 import { IconGlyph } from '../components/IconGlyph';
 import { pageAppear, sheetAppear, tabAppear, fadeAppear, pressCurve } from '../theme/Motion';
 import { MiniPlayer } from '../components/MiniPlayer';
+import { SelectionBar } from '../components/SelectionBar';
 import { HomeTab } from '../components/HomeTab';
 import { HistoryTab } from '../components/HistoryTab';
 import { SearchPage } from './SearchPage';
@@ -42,6 +43,7 @@ struct Index {
   @State showCookie: boolean = false;
   @State showAccount: boolean = false;
   @State webLoginSource: string = '';
+  @StorageLink('selectActive') selectActive: boolean = false;
   @State searchKeyword: string = '';
 
   aboutToAppear(): void {
@@ -206,7 +208,11 @@ struct Index {
       .height('100%')
 
       Column() {
-        MiniPlayer()
+        if (this.selectActive) {
+          SelectionBar({ pool: [] })
+        } else {
+          MiniPlayer()
+        }
         if (this.viewingPlaylist === null) {
           Column() {
             this.BottomNav()

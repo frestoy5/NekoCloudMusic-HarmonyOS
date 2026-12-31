@@ -2,9 +2,11 @@ import { LyricLine, Song } from '../model/Models';
 import { MusicApi } from '../net/MusicApi';
 import { PlayerController } from '../player/PlayerController';
 import { AppStore } from '../store/AppStore';
+import { CoverStore } from '../store/CoverStore';
 import { formatDuration, imageUrl } from '../util/Format';
 import { lyricIndexAt } from '../util/Lrc';
 import { promptAction } from '@kit.ArkUI';
+import { image } from '@kit.ImageKit';
 import { common } from '@kit.AbilityKit';
 import {
   C_CARD,
@@ -56,6 +58,7 @@ export struct PlayerPage {
   @State showTranslation: boolean = true;
   @State coverPulse: boolean = false;
   @State queue: Song[] = [];
+  @State queueCovers: Map<string, image.PixelMap | null> = new Map();
   @State dragging: boolean = false;
   @State dragValue: number = 0;
   private scroller: Scroller = new Scroller();
@@ -65,7 +68,26 @@ export struct PlayerPage {
     enterPlayerBars(getContext(this) as common.UIAbilityContext);
     this.loadLyrics();
     if (this.showQueue) {
-      this.queue = PlayerController.get().getQueue();
+      this.loadQueue();
+    }
+  }
+
+  private loadQueue(): void {
+    this.queue = PlayerController.get().getQueue();
+    for (let i = 0; i < this.queue.length; i++) {
+      const song: Song = this.queue[i];
+      if (song.cover.length === 0) {
+        continue;
+      }
+      const key: string = song.id;
+      if (this.queueCovers.has(key)) {
+        continue;
+      }
+      CoverStore.pixelFor(song.cover).then((pixel: image.PixelMap | null) => {
+        const next: Map<string, image.PixelMap | null> = new Map(this.queueCovers);
+        next.set(key, pixel);
+        this.queueCovers = next;
+      });
     }
   }
 
@@ -77,7 +99,7 @@ export struct PlayerPage {
     this.lyricIndex = -1;
     this.loadLyrics();
     if (this.showQueue) {
-      this.queue = PlayerController.get().getQueue();
+      this.loadQueue();
     }
   }
 
@@ -155,10 +177,8 @@ export struct PlayerPage {
   }
 
   private openQueue(): void {
-    this.queue = PlayerController.get().getQueue();
-    animateTo({ duration: 280, curve: curves.springMotion(0.38, 0.92) }, () => {
-      this.showQueue = true;
-    });
+    this.loadQueue();
+    this.showQueue = true;
   }
 
   private modeIcon(): Resource {
@@ -185,6 +205,15 @@ export struct PlayerPage {
     PlayerController.get().cycleMode();
     const mode: number = AppStorage.get<number>('playMode') ?? 0;
     promptAction.showToast({ message: this.modeLabel(mode) });
+  }
+
+  /** 队列行封面：优先用预解位图（同步绘制），没有再退回网络地址。 */
+  private queueCover(song: Song): image.PixelMap | string {
+    const pixel: image.PixelMap | null | undefined = this.queueCovers.get(song.id);
+    if (pixel !== undefined && pixel !== null) {
+      return pixel;
+    }
+    return imageUrl(song.cover, 120);
   }
 
   private cycleQuality(): void {
@@ -321,115 +350,77 @@ export struct PlayerPage {
   }
 
   @Builder
-  QueuePanel() {
+  QueueSheet() {
     Column() {
-      Column() {
-        Row()
-          .width(36)
-          .height(4)
-          .borderRadius(2)
-          .backgroundColor('#DDE1E8')
-          .margin({ top: 8 })
-        Row() {
-          Text('播放队列')
-            .fontSize(18)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(C_TEXT)
-          Text(' · ' + this.queue.length.toString())
-            .fontSize(12)
-            .fontColor(C_TEXT_SUB)
-          Blank()
-          CircleIconButton({
-            icon: I_CLOSE,
-            iconSize: 18,
-            buttonSize: 36,
-            bgColor: C_FILL_SOFT,
-            edgeColor: '#00000000',
-            iconColor: C_TEXT_SUB,
-            onTap: () => {
-              animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
-                this.showQueue = false;
-              });
-            }
-          })
-        }
-        .width('100%')
-        .height(48)
-        .alignItems(VerticalAlign.Center)
+    Text('共 ' + this.queue.length.toString() + ' 首')
+      .fontSize(12)
+      .fontColor(C_TEXT_SUB)
+      .width('100%')
+      .textAlign(TextAlign.Start)
+      .padding({ left: 18, bottom: 4 })
 
-        if (this.queue.length === 0) {
-          Text('队列为空')
-            .fontSize(14)
-            .fontColor(C_TEXT_SUB)
-            .margin({ top: 30 })
-        } else {
-          List() {
-            ForEach(this.queue, (song: Song, index: number) => {
-              ListItem() {
-                Column() {
-                  Row() {
-                    Image(imageUrl(song.cover, 120))
-                      .width(44)
-                      .height(44)
-                      .borderRadius(10)
-                      .objectFit(ImageFit.Cover)
-                      .backgroundColor(C_FILL_SOFT)
-                    Column({ space: 3 }) {
-                      Text(song.name)
-                        .fontSize(14)
-                        .fontWeight(index === this.queueIndex ? FontWeight.Bold : FontWeight.Normal)
-                        .fontColor(index === this.queueIndex ? C_RED : C_TEXT)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      Text(song.artist)
-                        .fontSize(11)
-                        .fontColor(C_TEXT_SUB)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    }
-                    .layoutWeight(1)
-                    .margin({ left: 11 })
-                    .alignItems(HorizontalAlign.Start)
-                    if (index === this.queueIndex) {
-                      IconGlyph({ symbol: I_VOLUME, iconSize: 19, color: C_RED })
-                    }
-                  }
-                  .width('100%')
-                  .padding({ top: 8, bottom: 8 })
-                  .alignItems(VerticalAlign.Center)
-                  .onClick(() => {
-                    animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
-                      this.showQueue = false;
-                    });
-                    PlayerController.get().playAt(index);
-                  })
-                  if (index < this.queue.length - 1) {
-                    Divider()
-                      .strokeWidth(0.6)
-                      .color(C_DIVIDER)
-                      .margin({ left: 55 })
-                  }
+    if (this.queue.length === 0) {
+      Text('队列为空')
+        .fontSize(14)
+        .fontColor(C_TEXT_SUB)
+        .margin({ top: 30 })
+    } else {
+      List() {
+        ForEach(this.queue, (song: Song, index: number) => {
+          ListItem() {
+            Column() {
+              Row() {
+                Image(this.queueCover(song))
+                  .width(44)
+                  .height(44)
+                  .borderRadius(10)
+                  .objectFit(ImageFit.Cover)
+                  .backgroundColor(C_FILL_SOFT)
+                Column({ space: 3 }) {
+                  Text(song.name)
+                    .fontSize(14)
+                    .fontWeight(index === this.queueIndex ? FontWeight.Bold : FontWeight.Normal)
+                    .fontColor(index === this.queueIndex ? C_RED : C_TEXT)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(song.artist)
+                    .fontSize(11)
+                    .fontColor(C_TEXT_SUB)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
-                .width('100%')
+                .layoutWeight(1)
+                .margin({ left: 11 })
+                .alignItems(HorizontalAlign.Start)
+                if (index === this.queueIndex) {
+                  IconGlyph({ symbol: I_VOLUME, iconSize: 19, color: C_RED })
+                }
               }
-            }, (song: Song, index: number): string => song.id + '-' + index.toString())
+              .width('100%')
+              .padding({ top: 8, bottom: 8 })
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+                  this.showQueue = false;
+                });
+                PlayerController.get().playAt(index);
+              })
+              if (index < this.queue.length - 1) {
+                Divider()
+                  .strokeWidth(0.6)
+                  .color(C_DIVIDER)
+                  .margin({ left: 55 })
+              }
+            }
+            .width('100%')
           }
-          .width('100%')
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
-        }
+        }, (song: Song, index: number): string => song.id + '-' + index.toString())
       }
       .width('100%')
-      .height('62%')
-      .backgroundColor(C_CARD)
-      .borderRadius({ topLeft: 18, topRight: 18 })
-      .padding({ left: 18, right: 18, top: 4, bottom: 10 })
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
     }
-    .width('100%')
-    .height('100%')
-    .justifyContent(FlexAlign.End)
-    .backgroundColor('#66000000')
-    .transition(sheetAppear())
+    }
   }
 
   build() {
@@ -661,12 +652,22 @@ export struct PlayerPage {
       .height('100%')
       .padding({ left: 18, right: 18, top: 2, bottom: 14 })
 
-      if (this.showQueue) {
-        this.QueuePanel()
-      }
     }
     .width('100%')
     .height('100%')
     .backgroundColor('#17171A')
+    .bindSheet($$this.showQueue, (): void => {
+      this.QueueSheet()
+    }, {
+      preferType: SheetType.BOTTOM,
+      detents: [SheetSize.MEDIUM, SheetSize.LARGE],
+      dragBar: true,
+      showClose: true,
+      scrollSizeMode: ScrollSizeMode.CONTINUOUS,
+      title: { title: '播放队列' },
+      onDisappear: (): void => {
+        AppStorage.setOrCreate<boolean>('showQueue', false);
+      }
+    })
   }
 }
